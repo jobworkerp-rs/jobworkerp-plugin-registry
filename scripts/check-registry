@@ -1,0 +1,11 @@
+#!/usr/bin/env python3
+"""See registry_tools.cli.check_main."""
+
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+from registry_tools import cli  # noqa: E402
+
+sys.exit(cli.check_main())

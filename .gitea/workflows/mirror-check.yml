@@ -1,0 +1,36 @@
+name: mirror-check
+
+# The conductor reads the index from the GitHub push mirror. A mirror that
+# stopped (an expired token) or was written to directly would go unnoticed, so
+# the two main branches are compared once a day.
+on:
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Compare main on Gitea and GitHub
+        env:
+          GITEA_REPO_URL: ${{ github.server_url }}/${{ github.repository }}.git
+          GITHUB_REPO_URL: https://github.com/jobworkerp-rs/jobworkerp-plugin-registry.git
+        run: |
+          set -euo pipefail
+          if ! command -v git >/dev/null; then
+            SUDO=; [ "$(id -u)" = 0 ] || SUDO=sudo
+            $SUDO apt-get update && $SUDO apt-get install -y --no-install-recommends git ca-certificates
+          fi
+          gitea=$(git ls-remote "$GITEA_REPO_URL" refs/heads/main | cut -f1)
+          github=$(git ls-remote "$GITHUB_REPO_URL" refs/heads/main | cut -f1)
+          echo "gitea:  $gitea"
+          echo "github: $github"
+          if [ -z "$gitea" ] || [ "$gitea" != "$github" ]; then
+            echo "::error::the GitHub mirror of main differs from Gitea (stopped mirror or direct write)"
+            exit 1
+          fi
