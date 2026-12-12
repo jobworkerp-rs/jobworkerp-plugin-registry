@@ -25,6 +25,7 @@ MUTABLE_VERSION_KEYS = ("yanked",)
 # A pull request runs its own checks, so one that changes entries must not
 # also change the tooling that checks them.
 TOOLING_PREFIXES = ("scripts/", "registry_tools/", "schema/", "actions/", ".gitea/", "tests/", "requirements-ci.txt")
+_MISSING = object()
 
 
 class RegistryError(RegistryToolError):
@@ -104,7 +105,7 @@ def entry_errors(entry: dict, verified: dict) -> list[str]:
         errors.append(f"variant {key} of the release manifest is missing from the index")
     for key in listed.keys() & released.keys():
         ours, theirs = listed[key], released[key]
-        different = sorted(k for k in ours.keys() | theirs.keys() if ours.get(k) != theirs.get(k))
+        different = sorted(k for k in ours.keys() | theirs.keys() if ours.get(k, _MISSING) != theirs.get(k, _MISSING))
         if different:
             errors.append(f"variant {key} differs from the release in {different}")
     return errors

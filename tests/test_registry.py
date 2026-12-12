@@ -96,6 +96,7 @@ class EntryComparisonTest(unittest.TestCase):
             lambda v: v.update(abi={"major": 1, "minor": 0}),
             lambda v: v["variants"][0].pop("requires", None) or v["variants"][0].update(requires={"min_macos": "14.0"}),
             lambda v: v["variants"][0].update(file_name="libother.so"),
+            lambda v: v["variants"][0].update(extra=None),
             lambda v: v["variants"].append(support.variant(name="extra")),
             lambda v: v["variants"].clear(),
         ):
@@ -103,6 +104,13 @@ class EntryComparisonTest(unittest.TestCase):
             change(entry)
             with self.subTest(change=change):
                 self.assertTrue(registry.entry_errors(entry, verified))
+
+    def test_missing_key_against_null_verified_value_is_detected(self):
+        verified = support.version_entry()
+        verified["variants"][0]["extra"] = None
+        entry = support.version_entry()
+        errors = registry.entry_errors(entry, verified)
+        self.assertTrue(any("'extra'" in e for e in errors), errors)
 
 
 class AddEntryTest(unittest.TestCase):

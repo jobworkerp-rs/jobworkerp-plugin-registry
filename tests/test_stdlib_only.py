@@ -3,10 +3,13 @@ permissions and may import any part of registry_tools, so the whole package
 stays within the standard library."""
 
 import ast
+import shutil
 import subprocess
 import sys
 import unittest
 from pathlib import Path
+
+from tests import support
 
 ROOT = Path(__file__).resolve().parent.parent
 SOURCES = [*sorted((ROOT / "registry_tools").glob("*.py")), *sorted((ROOT / "scripts").iterdir()), ROOT / "actions/plugin-manifest/plugin_manifest.py"]
@@ -42,6 +45,31 @@ class StdlibOnlyTest(unittest.TestCase):
             with self.subTest(script=script):
                 result = subprocess.run(
                     [sys.executable, "-I", str(ROOT / "scripts" / script), "--help"], capture_output=True, text=True, cwd="/"
+                )
+                self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_root_files_cannot_shadow_the_standard_library(self):
+        temp = support.temp_root(self)
+        (temp / "registry_tools").symlink_to(ROOT / "registry_tools")
+        (temp / "scripts").mkdir()
+        (temp / "actions" / "plugin-manifest").mkdir(parents=True)
+        (temp / "argparse.py").write_text('raise RuntimeError("shadowed stdlib")\n')
+
+        entry_points = [
+            "scripts/check-registry",
+            "scripts/verify-release",
+            "scripts/add-release",
+            "actions/plugin-manifest/plugin_manifest.py",
+        ]
+        for rel in entry_points:
+            copied = temp / rel
+            shutil.copy2(ROOT / rel, copied)
+            with self.subTest(entry_point=rel):
+                result = subprocess.run(
+                    [sys.executable, "-I", str(copied), "--help"],
+                    capture_output=True,
+                    text=True,
+                    cwd=str(temp),
                 )
                 self.assertEqual(result.returncode, 0, result.stderr)
 

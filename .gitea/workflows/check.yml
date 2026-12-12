@@ -78,6 +78,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.REGISTRY_GITHUB_TOKEN }}
           EVENT_NAME: ${{ github.event_name }}
+          EVENT_BEFORE: ${{ github.event.before }}
         run: |
           set -euo pipefail
           gh --version
@@ -85,6 +86,9 @@ jobs:
           if [ "$EVENT_NAME" = "pull_request" ]; then
             base_ref=origin/main
             git diff --name-only "$base_ref"...HEAD >"$RUNNER_TEMP/changed.txt"
+          elif [ -n "$EVENT_BEFORE" ] && [ "$EVENT_BEFORE" != "0000000000000000000000000000000000000000" ]; then
+            base_ref=$EVENT_BEFORE
+            git diff --name-only "$base_ref" HEAD >"$RUNNER_TEMP/changed.txt"
           else
             base_ref=HEAD^
             git diff --name-only "$base_ref" HEAD >"$RUNNER_TEMP/changed.txt" || : >"$RUNNER_TEMP/changed.txt"

@@ -4,8 +4,8 @@ import sys
 from pathlib import Path
 
 # The action runs with `python3 -I`, which leaves the script directory off the
-# path, so the repository root is added explicitly.
-sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+# path, so the repository root is appended after the standard library.
+sys.path.append(str(Path(__file__).resolve().parents[2]))
 
 from registry_tools import manifest  # noqa: E402
 

@@ -1,4 +1,6 @@
+import gc
 import unittest
+import warnings
 from pathlib import Path
 
 from registry_tools import github, verify
@@ -203,6 +205,27 @@ class AttestationCommandTest(unittest.TestCase):
         for bad in ("../evil", "evil.git", "a/b"):
             with self.subTest(bad=bad), self.assertRaises(RegistryToolError):
                 github.attestation_command("/tmp/x", bad, "v0.1.0")
+
+
+class GitHubClientTest(unittest.TestCase):
+    def setUp(self):
+        self.fake, self.client = support.fake_github(self)
+        self.root = support.temp_root(self)
+
+    def test_http_errors_close_responses_without_resource_warnings(self):
+        with warnings.catch_warnings(record=True) as caught:
+            warnings.simplefilter("always", ResourceWarning)
+            with self.assertRaisesRegex(github.GitHubError, "HTTP 404"):
+                self.client.release("hello-runner", "v9.9.9")
+            with self.assertRaisesRegex(github.GitHubError, "HTTP 404"):
+                self.client.download(
+                    "https://github.com/jobworkerp-rs/hello-runner/releases/download/v0.1.0/missing.so.xz",
+                    self.root / "missing.so.xz",
+                    1024,
+                )
+            gc.collect()
+        resource_warnings = [w for w in caught if issubclass(w.category, ResourceWarning)]
+        self.assertEqual(resource_warnings, [])
 
 
 if __name__ == "__main__":

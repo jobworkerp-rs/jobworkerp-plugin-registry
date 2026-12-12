@@ -41,6 +41,7 @@ class GitHub:
             with urllib.request.urlopen(request, timeout=TIMEOUT_SECONDS) as response:
                 return json.load(response)
         except urllib.error.HTTPError as error:
+            error.close()
             raise GitHubError(f"cannot read release {tag} of {repo}: HTTP {error.code}") from None
         except (urllib.error.URLError, OSError, ValueError) as error:
             raise GitHubError(f"cannot read release {tag} of {repo}: {error}") from None
@@ -59,6 +60,7 @@ class GitHub:
                     out=out,
                 )
         except urllib.error.HTTPError as error:
+            error.close()
             raise GitHubError(f"cannot download {destination.name}: HTTP {error.code}") from None
         except (urllib.error.URLError, OSError) as error:
             raise GitHubError(f"cannot download {destination.name}: {error}") from None
