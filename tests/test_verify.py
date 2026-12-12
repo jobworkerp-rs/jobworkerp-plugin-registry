@@ -153,6 +153,32 @@ class VerifyReleaseTest(unittest.TestCase):
         self.assert_refused("attestation failed", attest=reject)
 
 
+class ParseSumsTest(unittest.TestCase):
+    def test_text_and_binary_modes_are_both_accepted(self):
+        digest_a = "a" * 64
+        digest_b = "b" * 64
+        text = f"{digest_a}  hello_runner-x86_64-linux.so.xz\n\n{digest_b} *jobworkerp-plugin.hello.json\n"
+        self.assertEqual(
+            verify.parse_sums(text),
+            {
+                "hello_runner-x86_64-linux.so.xz": digest_a,
+                "jobworkerp-plugin.hello.json": digest_b,
+            },
+        )
+
+    def test_malformed_lines_are_refused(self):
+        digest = "a" * 64
+        for bad in (
+            f"{digest} single-space.so.xz",
+            f"{digest}  ",
+            f"{digest} *",
+            f"{'A' * 64}  uppercase.so.xz",
+            "short  file.so.xz",
+        ):
+            with self.subTest(bad=bad), self.assertRaisesRegex(verify.VerificationError, "malformed"):
+                verify.parse_sums(bad)
+
+
 class AttestationCommandTest(unittest.TestCase):
     def test_the_signer_and_the_source_are_pinned(self):
         command = github.attestation_command("/tmp/x.so.xz", "hello-runner", "v0.1.0")

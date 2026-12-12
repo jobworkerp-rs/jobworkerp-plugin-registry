@@ -65,6 +65,20 @@ class BuildManifestTest(unittest.TestCase):
         definition["variants"][1]["requires"] = {}
         with self.assertRaisesRegex(manifest.ManifestError, "min_macos"):
             manifest.build_manifest(definition)
+        definition = self.definition()
+        definition["variants"][1]["requires"] = "14.0"
+        with self.assertRaisesRegex(manifest.ManifestError, "min_macos"):
+            manifest.build_manifest(definition)
+        patch_darwin = support.write(self.root / "libpatch.dylib", support.macho(build_minos=(11, 0, 1)))
+        definition = self.definition()
+        definition["variants"][1]["path"] = str(patch_darwin)
+        definition["variants"][1].pop("requires")
+        with self.assertRaisesRegex(manifest.ManifestError, "11.0.1"):
+            manifest.build_manifest(definition)
+
+    def test_unhashable_target_is_refused(self):
+        with self.assertRaisesRegex(manifest.ManifestError, "target"):
+            manifest.build_manifest(self.definition(target=[]))
 
     def test_values_breaking_the_rules_are_refused(self):
         with self.assertRaisesRegex(manifest.ManifestError, "file_name"):

@@ -220,7 +220,8 @@ def accelerator_errors(accelerator: Any) -> list[str]:
     unknown = set(accelerator) - ACCELERATOR_KEYS
     if unknown:
         errors.append(f"accelerator has unknown keys: {sorted(unknown)}")
-    if accelerator.get("type") not in ACCELERATOR_TYPES:
+    accelerator_type = accelerator.get("type")
+    if not isinstance(accelerator_type, str) or accelerator_type not in ACCELERATOR_TYPES:
         errors.append(f"accelerator.type must be one of {sorted(ACCELERATOR_TYPES)}")
     if "min_compute_capability" in accelerator and not matches(
         COMPUTE_CAPABILITY_RE, accelerator["min_compute_capability"]
@@ -265,7 +266,8 @@ def variant_errors(variant: Any, *, in_manifest: bool) -> list[str]:
     if not matches(VARIANT_NAME_RE, variant.get("name")):
         errors.append("name does not match the variant name rule")
     target = variant.get("target")
-    if target not in TARGETS:
+    target_ok = isinstance(target, str) and target in TARGETS
+    if not target_ok:
         errors.append(f"target must be one of {sorted(TARGETS)}")
     if "accelerator" in variant:
         errors += accelerator_errors(variant["accelerator"])
@@ -273,12 +275,13 @@ def variant_errors(variant: Any, *, in_manifest: bool) -> list[str]:
         errors += requires_errors(variant["requires"])
     if not matches(ASSET_RE, variant.get("asset")):
         errors.append("asset does not match the asset rule")
-    if variant.get("compression") not in COMPRESSIONS:
+    compression = variant.get("compression")
+    if not isinstance(compression, str) or compression not in COMPRESSIONS:
         errors.append("compression must be xz")
     file_name = variant.get("file_name")
     if not matches(FILE_NAME_RE, file_name):
         errors.append("file_name does not match the file name rule")
-    elif target in TARGETS and not file_name.endswith(TARGETS[target].extension):
+    elif target_ok and not file_name.endswith(TARGETS[target].extension):
         errors.append(f"file_name must end with {TARGETS[target].extension} for {target}")
     sizes = ("uncompressed_size",) if in_manifest else ("size", "uncompressed_size")
     for key in sizes:
@@ -324,9 +327,10 @@ def release_errors(entry: dict, *, in_manifest: bool, repository: str | None = N
         if not isinstance(variant, dict):
             continue
         key = variant_key(variant)
-        if key in seen:
-            errors.append(f"variants[{index}]: duplicate name {key[1]!r} for target {key[0]!r}")
-        seen.add(key)
+        if isinstance(key[0], str) and isinstance(key[1], str):
+            if key in seen:
+                errors.append(f"variants[{index}]: duplicate name {key[1]!r} for target {key[0]!r}")
+            seen.add(key)
         if repository is not None and isinstance(version, str) and isinstance(variant.get("asset"), str):
             expected = asset_url(repository, version, variant["asset"])
             if variant.get("url") != expected:
@@ -367,9 +371,17 @@ def plugin_errors(plugin: Any) -> list[str]:
     return errors
 
 
+def _is_schema_v1(document: Any) -> bool:
+    if not isinstance(document, dict):
+        return False
+    version = document.get("schema_version")
+    # Reject bool (True == 1) and float (1.0 == 1) as well as other values.
+    return type(version) is int and version == 1
+
+
 def index_errors(index: Any) -> list[str]:
     """All CI rules over the whole index, including uniqueness across plugins."""
-    if not isinstance(index, dict) or index.get("schema_version") != 1:
+    if not _is_schema_v1(index):
         return ["schema_version must be 1"]
     plugins = index.get("plugins")
     if not isinstance(plugins, list):
@@ -392,6 +404,6 @@ def index_errors(index: Any) -> list[str]:
 
 def manifest_errors(manifest: Any) -> list[str]:
     """Rules for a plugin manifest (jobworkerp-plugin.<id>.json)."""
-    if not isinstance(manifest, dict) or manifest.get("schema_version") != 1:
+    if not _is_schema_v1(manifest):
         return ["schema_version must be 1"]
     return identity_errors(manifest) + release_errors(manifest, in_manifest=True)

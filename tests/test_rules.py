@@ -15,7 +15,9 @@ class IndexRulesTest(unittest.TestCase):
         self.assertEqual(rules.index_errors(support.index(support.plugin())), [])
 
     def test_schema_version_must_be_1(self):
-        self.assert_refused({"schema_version": 2, "plugins": []}, "schema_version")
+        for bad in (2, True, 1.0, "1", None):
+            with self.subTest(bad=bad):
+                self.assert_refused({"schema_version": bad, "plugins": []}, "schema_version")
 
     def test_ids_are_lowercase_and_bounded(self):
         for bad in ("Hello", "..", ".", "a" * 65, "hel lo", "hello\n"):
@@ -112,6 +114,20 @@ class IndexRulesTest(unittest.TestCase):
         duplicate = support.version_entry(variants=[support.variant(), support.variant()])
         self.assert_refused(support.index(support.plugin(versions=[duplicate])), "duplicate name")
 
+    def test_unhashable_variant_fields_are_refused_without_crashing(self):
+        cases = (
+            {"target": []},
+            {"target": {}},
+            {"compression": []},
+            {"name": []},
+            {"name": {}},
+            {"accelerator": {"type": []}},
+        )
+        for fields in cases:
+            with self.subTest(fields=fields):
+                plugin = support.plugin(versions=[support.version_entry(variants=[support.variant(**fields)])])
+                self.assertTrue(rules.index_errors(support.index(plugin)))
+
     def test_yanked_is_null_or_a_bounded_reason(self):
         self.assertEqual(rules.yanked_errors(None), [])
         self.assertEqual(rules.yanked_errors("broken build"), [])
@@ -139,6 +155,12 @@ class ManifestRulesTest(unittest.TestCase):
     def test_a_manifest_runner_name_must_not_shadow_a_built_in_runner(self):
         manifest = dict(support.manifest(), runner_name="Command")
         self.assertTrue(any("built-in" in e for e in rules.manifest_errors(manifest)))
+
+    def test_schema_version_must_be_1(self):
+        for bad in (2, True, 1.0, "1", None):
+            with self.subTest(bad=bad):
+                manifest = dict(support.manifest(), schema_version=bad)
+                self.assertTrue(any("schema_version" in e for e in rules.manifest_errors(manifest)))
 
     def test_a_manifest_needs_variants(self):
         manifest = {

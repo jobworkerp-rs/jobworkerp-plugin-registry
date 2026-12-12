@@ -71,7 +71,15 @@ class PathRulesTest(unittest.TestCase):
     def test_entry_and_tooling_changes_are_kept_apart(self):
         index_only = ["registry/v1/index.json", "README.md"]
         self.assertEqual(registry.path_errors(index_only, entries_changed=True), [])
-        for tooling in ("scripts/check-registry", "registry_tools/rules.py", "schema/registry.v1.schema.json", "actions/plugin-manifest/action.yml", ".gitea/workflows/check.yml"):
+        for tooling in (
+            "scripts/check-registry",
+            "registry_tools/rules.py",
+            "schema/registry.v1.schema.json",
+            "actions/plugin-manifest/action.yml",
+            ".gitea/workflows/check.yml",
+            "tests/test_schema.py",
+            "requirements-ci.txt",
+        ):
             with self.subTest(tooling=tooling):
                 self.assertTrue(registry.path_errors(["registry/v1/index.json", tooling], entries_changed=True))
                 self.assertEqual(registry.path_errors(["registry/v1/index.json", tooling], entries_changed=False), [])
@@ -95,7 +103,6 @@ class EntryComparisonTest(unittest.TestCase):
             change(entry)
             with self.subTest(change=change):
                 self.assertTrue(registry.entry_errors(entry, verified))
-
 
 
 class AddEntryTest(unittest.TestCase):

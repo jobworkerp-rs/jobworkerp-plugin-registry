@@ -43,12 +43,12 @@ def open_pull_request(index_path: str, branch: str, title: str, write_index) -> 
     api, repository, token = (_setting(n) for n in ("GITEA_API_URL", "GITEA_REPOSITORY", "GITEA_TOKEN"))
     _git("switch", "-c", branch)
     write_index()
-    _git("add", index_path)
-    _git("commit", "-m", title)
+    _git("add", "--", index_path)
+    _git("commit", "-m", title, "--", index_path)
     _git("push", "-u", "origin", branch)
     body = json.dumps({"head": branch, "base": "main", "title": title, "body": title}).encode()
     request = urllib.request.Request(
-        f"{api}/repos/{repository}/pulls",
+        f"{api.rstrip('/')}/repos/{repository}/pulls",
         data=body,
         headers={"Authorization": f"token {token}", "Content-Type": "application/json"},
         method="POST",
@@ -57,4 +57,6 @@ def open_pull_request(index_path: str, branch: str, title: str, write_index) -> 
         with urllib.request.urlopen(request, timeout=60) as response:
             return json.load(response)["html_url"]
     except (urllib.error.URLError, OSError, ValueError, KeyError) as error:
+        if isinstance(error, urllib.error.HTTPError):
+            error.close()
         raise PullRequestError(f"opening the pull request failed: {error}") from None

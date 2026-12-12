@@ -18,22 +18,20 @@ env:
   GH_SHA256: "98cb101ad87dbbd3f6b2f2bfcbd43197ccd07643140121d8a9cfaa91eadbc24e"
 
 jobs:
-  check:
+  test:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
 
       - name: Install tools
         run: |
           set -euo pipefail
           SUDO=; [ "$(id -u)" = 0 ] || SUDO=sudo
-          if ! python3 -c 'import venv, ensurepip' 2>/dev/null || ! command -v xz >/dev/null || ! command -v curl >/dev/null; then
+          if ! python3 -c 'import venv, ensurepip' 2>/dev/null || ! command -v xz >/dev/null; then
             $SUDO apt-get update
-            $SUDO apt-get install -y --no-install-recommends python3 python3-venv xz-utils curl ca-certificates
+            $SUDO apt-get install -y --no-install-recommends python3 python3-venv xz-utils ca-certificates
           fi
           python3 -m venv "$RUNNER_TEMP/venv"
           "$RUNNER_TEMP/venv/bin/pip" install --quiet --require-hashes --only-binary=:all: -r requirements-ci.txt
@@ -44,6 +42,27 @@ jobs:
           REGISTRY_REQUIRE_TOOLS: "1"
         run: |
           "$RUNNER_TEMP/venv/bin/python" -m unittest discover -s tests -t . -v
+
+  # Kept separate from `test` so pull-request test code and CI dependencies
+  # neither share a workspace with index verification nor receive
+  # REGISTRY_GITHUB_TOKEN.
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Ensure runtime tools
+        run: |
+          set -euo pipefail
+          SUDO=; [ "$(id -u)" = 0 ] || SUDO=sudo
+          if ! command -v python3 >/dev/null || ! command -v curl >/dev/null; then
+            $SUDO apt-get update
+            $SUDO apt-get install -y --no-install-recommends python3 curl ca-certificates
+          fi
 
       # gh verifies the build provenance of plugin releases; pinned by checksum.
       - name: Install gh

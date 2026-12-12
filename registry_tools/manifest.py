@@ -34,8 +34,9 @@ def _build_variant(index: int, variant: object) -> dict:
     path = Path(str(variant.get("path", "")))
     if not path.is_file():
         raise ManifestError(f"variants[{index}]: library {path} does not exist")
-    if variant.get("target") in rules.TARGETS:
-        problems = library.file_library_errors(path, variant["target"], variant.get("requires"))
+    target = variant.get("target")
+    if isinstance(target, str) and target in rules.TARGETS:
+        problems = library.file_library_errors(path, target, variant.get("requires"))
         if problems:
             raise ManifestError(f"variants[{index}] ({path.name}): {'; '.join(problems)}")
     digest, size = library.hash_file(path)

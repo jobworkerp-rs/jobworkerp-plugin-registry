@@ -23,8 +23,29 @@ class DecompressTest(unittest.TestCase):
 
     def test_concatenated_streams_and_padding(self):
         first, second = b"a" * 5000, b"b" * 7000
-        data = lzma.compress(first) + b"\x00" * 4 + lzma.compress(second)
+        data = lzma.compress(first) + b"\x00" * 4 + lzma.compress(second) + b"\x00" * 4
         self.assertEqual(self.decompress(data), (support.sha256(first + second), len(first + second)))
+        spanning = lzma.compress(first) + b"\x00" * (library.CHUNK + 4) + lzma.compress(second)
+        self.assertEqual(self.decompress(spanning), (support.sha256(first + second), len(first + second)))
+
+    def test_leading_zeros_and_unaligned_padding_are_refused(self):
+        stream = lzma.compress(b"payload")
+        for bad in (
+            b"\x00" + stream,
+            b"\x00" * 4 + stream,
+            b"\x00",
+            b"\x00" * 4,
+            stream + b"\x00",
+            stream + b"\x00" * 2,
+            stream + b"\x00" * 3,
+            stream + b"\x00" + stream,
+            stream + b"\x00" * 2 + stream,
+            stream + b"\x00" * 3 + stream,
+            stream + b"\x00" * (library.CHUNK + 1),
+            stream + b"\x00" * (library.CHUNK + 2) + stream,
+        ):
+            with self.subTest(size=len(bad)), self.assertRaises(library.LibraryError):
+                self.decompress(bad)
 
     def test_many_small_streams(self):
         raw = bytes(range(256)) * 2000
@@ -78,8 +99,12 @@ class LibraryRequirementsTest(unittest.TestCase):
         )
 
     def test_a_newer_macos_needs_a_declared_requirement(self):
+        self.assertTrue(self.errors(support.macho(build_minos=(11, 0, 1)), "aarch64-apple-darwin"))
+        self.assertTrue(self.errors(support.macho(build_minos=(11, 0, 1)), "aarch64-apple-darwin", {"min_macos": "11.0"}))
+        self.assertEqual(self.errors(support.macho(build_minos=(11, 0, 1)), "aarch64-apple-darwin", {"min_macos": "11.0.1"}), [])
         self.assertTrue(self.errors(support.macho(build_minos=(14, 0, 0)), "aarch64-apple-darwin"))
         self.assertTrue(self.errors(support.macho(build_minos=(14, 2, 0)), "aarch64-apple-darwin", {"min_macos": "14.1"}))
+        self.assertTrue(self.errors(support.macho(build_minos=(14, 0, 0)), "aarch64-apple-darwin", "14.0"))
 
     def test_wrong_format_or_architecture(self):
         self.assertTrue(self.errors(support.macho(), "x86_64-unknown-linux-gnu"))

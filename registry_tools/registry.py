@@ -24,7 +24,7 @@ FIXED_PLUGIN_KEYS = ("runner_name", "repository")
 MUTABLE_VERSION_KEYS = ("yanked",)
 # A pull request runs its own checks, so one that changes entries must not
 # also change the tooling that checks them.
-TOOLING_PREFIXES = ("scripts/", "registry_tools/", "schema/", "actions/", ".gitea/")
+TOOLING_PREFIXES = ("scripts/", "registry_tools/", "schema/", "actions/", ".gitea/", "tests/", "requirements-ci.txt")
 
 
 class RegistryError(RegistryToolError):

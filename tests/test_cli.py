@@ -1,7 +1,9 @@
 import contextlib
 import copy
 import io
+import json
 import unittest
+from unittest import mock
 
 from registry_tools import cli, registry, verify
 from tests import support
@@ -103,6 +105,120 @@ class VerifyAddedVersionsTest(unittest.TestCase):
     def test_a_runner_name_differing_from_the_manifest_fails(self):
         errors = self.verify(support.index(support.plugin(runner_name="Other", versions=[self.entry])))
         self.assertTrue(any("runner_name" in e for e in errors))
+
+
+class VerifyMainTest(unittest.TestCase):
+    def run_verify_main(self, argv):
+        out = io.StringIO()
+        err = io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            code = cli.verify_main(argv)
+        return code, out.getvalue(), err.getvalue()
+
+    def test_prints_verified_release_as_json(self):
+        verified = verify.VerifiedRelease("HelloPlugin", support.version_entry())
+        with mock.patch.object(verify, "verify_release", return_value=verified) as mocked:
+            code, stdout, stderr = self.run_verify_main(
+                ["hello-runner", "v0.1.0", "hello", "--runner-name", "HelloPlugin"]
+            )
+        self.assertEqual(code, 0)
+        self.assertEqual(stderr, "")
+        self.assertEqual(json.loads(stdout), {"runner_name": "HelloPlugin", "entry": support.version_entry()})
+        mocked.assert_called_once_with("hello-runner", "v0.1.0", "hello", expected_runner_name="HelloPlugin")
+
+    def test_verification_error_returns_1(self):
+        with mock.patch.object(verify, "verify_release", side_effect=verify.VerificationError("bad release")):
+            code, stdout, stderr = self.run_verify_main(["hello-runner", "v0.1.0", "hello"])
+        self.assertEqual(code, 1)
+        self.assertEqual(stdout, "")
+        self.assertIn("error: bad release", stderr)
+
+
+class AddMainTest(unittest.TestCase):
+    def setUp(self):
+        self.root = support.temp_root(self)
+        self.index_path = self.root / "index.json"
+        registry.dump(support.index(), self.index_path)
+
+    def run_add_main(self, argv):
+        out = io.StringIO()
+        err = io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            code = cli.add_main(argv)
+        return code, out.getvalue(), err.getvalue()
+
+    def test_adds_new_plugin_and_subsequent_version(self):
+        v1 = verify.VerifiedRelease("HelloPlugin", support.version_entry("0.1.0"))
+        with mock.patch.object(verify, "verify_release", return_value=v1) as mocked:
+            code, stdout, stderr = self.run_add_main(
+                [
+                    "hello-runner",
+                    "v0.1.0",
+                    "hello",
+                    "--description",
+                    "Says hello",
+                    "--license",
+                    "MIT",
+                    "--index",
+                    str(self.index_path),
+                ]
+            )
+        self.assertEqual(code, 0, stderr)
+        self.assertIn("added hello 0.1.0", stdout)
+        mocked.assert_called_once_with("hello-runner", "v0.1.0", "hello", expected_runner_name=None)
+        loaded = registry.load(self.index_path)
+        self.assertEqual(loaded["plugins"][0]["id"], "hello")
+
+        v2 = verify.VerifiedRelease("HelloPlugin", support.version_entry("0.2.0"))
+        with mock.patch.object(verify, "verify_release", return_value=v2) as mocked:
+            code, stdout, stderr = self.run_add_main(
+                ["hello-runner", "v0.2.0", "hello", "--index", str(self.index_path)]
+            )
+        self.assertEqual(code, 0, stderr)
+        self.assertIn("added hello 0.2.0", stdout)
+        mocked.assert_called_once_with("hello-runner", "v0.2.0", "hello", expected_runner_name="HelloPlugin")
+        loaded = registry.load(self.index_path)
+        self.assertEqual([v["version"] for v in loaded["plugins"][0]["versions"]], ["0.2.0", "0.1.0"])
+
+    def test_open_pr_delegates_to_pull_request_module(self):
+        v1 = verify.VerifiedRelease("HelloPlugin", support.version_entry("0.1.0"))
+
+        def fake_open_pr(index_path, branch, title, write_index):
+            self.assertEqual(index_path, str(self.index_path))
+            self.assertEqual(branch, "add/hello-0.1.0")
+            self.assertEqual(title, "feat(registry): add hello 0.1.0")
+            write_index()
+            return "https://gitea.example/org/reg/pulls/42"
+
+        with mock.patch.object(verify, "verify_release", return_value=v1):
+            with mock.patch.object(cli.pull_request, "open_pull_request", side_effect=fake_open_pr):
+                code, stdout, stderr = self.run_add_main(
+                    [
+                        "hello-runner",
+                        "v0.1.0",
+                        "hello",
+                        "--description",
+                        "Says hello",
+                        "--license",
+                        "MIT",
+                        "--index",
+                        str(self.index_path),
+                        "--open-pr",
+                    ]
+                )
+        self.assertEqual(code, 0, stderr)
+        self.assertEqual(stdout.strip(), "https://gitea.example/org/reg/pulls/42")
+        self.assertEqual(registry.load(self.index_path)["plugins"][0]["id"], "hello")
+
+    def test_errors_return_1(self):
+        v1 = verify.VerifiedRelease("HelloPlugin", support.version_entry("0.1.0"))
+        with mock.patch.object(verify, "verify_release", return_value=v1):
+            code, stdout, stderr = self.run_add_main(
+                ["hello-runner", "v0.1.0", "hello", "--index", str(self.index_path)]
+            )
+        self.assertEqual(code, 1)
+        self.assertEqual(stdout, "")
+        self.assertIn("error:", stderr)
 
 
 if __name__ == "__main__":

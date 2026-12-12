@@ -75,7 +75,7 @@ The "conductor" column tells whether jobworkerp-conductor also enforces the rule
 - Plugins and versions are never removed. To withdraw a version, set `yanked` to the reason.
 - `id`, `runner_name` and `repository` of a plugin never change. `description` and `license` may change.
 - In an existing version only `yanked` may change. Adding a variant to an existing version is refused.
-- A pull request that changes entries must not also change the tooling (`scripts/`, `registry_tools/`, `schema/`, `actions/`, `.gitea/`), because a pull request runs its own checks.
+- A pull request that changes entries must not also change the tooling (`scripts/`, `registry_tools/`, `schema/`, `actions/`, `.gitea/`, `tests/`, `requirements-ci.txt`), because a pull request runs its own checks.
 - CI re-verifies every added version (see "Release verification") and compares the whole entry with the verified values. Changes that only set `yanked` are not re-verified, so that broken or deleted releases can still be withdrawn.
 
 ### Which index is official (conductor)

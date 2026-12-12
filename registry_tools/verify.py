@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import io
 import json
+import re
 import tempfile
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -19,6 +20,7 @@ from registry_tools.errors import RegistryToolError
 
 Attest = Callable[[str, str, str], None]
 SMALL_FILE_BYTES = 1 << 20
+SHA256SUM_LINE_RE = re.compile(r"([0-9a-f]{64}) [ *](.+)")
 
 
 class VerificationError(RegistryToolError):
@@ -44,11 +46,10 @@ def parse_sums(text: str) -> dict[str, str]:
     for line in text.splitlines():
         if not line.strip():
             continue
-        digest, _, name = line.partition("  ")
-        name = name.lstrip("*")
-        if not rules.matches(rules.SHA256_RE, digest) or not name:
+        found = SHA256SUM_LINE_RE.fullmatch(line)
+        if found is None:
             raise VerificationError(f"SHA256SUMS has a malformed line: {line[:80]!r}")
-        sums[name] = digest
+        sums[found.group(2)] = found.group(1)
     return sums
 
 
