@@ -1,0 +1,21 @@
+name: jobworkerp plugin manifest
+description: >-
+  Writes jobworkerp-plugin.<id>.json for a plugin release from the uncompressed
+  libraries, after checking their architecture, file type and macOS requirement.
+  Uses only the Python standard library.
+inputs:
+  definition:
+    description: Path of the variant definition JSON (see docs/plugin-release.md).
+    required: true
+  output:
+    description: Where to write the manifest, outside the directory that gets compressed.
+    required: true
+runs:
+  using: composite
+  steps:
+    - name: Write the plugin manifest
+      shell: bash
+      env:
+        DEFINITION: ${{ inputs.definition }}
+        OUTPUT: ${{ inputs.output }}
+      run: python3 -I "$GITHUB_ACTION_PATH/plugin_manifest.py" --definition "$DEFINITION" --output "$OUTPUT"

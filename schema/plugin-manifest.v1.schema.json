@@ -1,0 +1,54 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://raw.githubusercontent.com/jobworkerp-rs/jobworkerp-plugin-registry/main/schema/plugin-manifest.v1.schema.json",
+  "title": "jobworkerp plugin manifest (v1), published as jobworkerp-plugin.<id>.json",
+  "description": "The checks in registry_tools/rules.py are authoritative; this schema describes the same shape for editors and other tools.",
+  "type": "object",
+  "required": ["schema_version", "id", "runner_name", "version", "abi", "variants"],
+  "properties": {
+    "schema_version": { "const": 1 },
+    "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9._-]{0,63}$" },
+    "runner_name": { "type": "string", "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,127}$" },
+    "version": { "type": "string", "maxLength": 64, "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$" },
+    "abi": {
+      "type": "object",
+      "required": ["major", "minor"],
+      "properties": {
+        "major": { "type": "integer", "minimum": 0 },
+        "minor": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "variants": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["name", "target", "asset", "compression", "file_name", "uncompressed_sha256", "uncompressed_size"],
+        "properties": {
+          "name": { "type": "string", "pattern": "^[a-z0-9][a-z0-9._+-]{0,63}$" },
+          "target": { "enum": ["x86_64-unknown-linux-gnu", "aarch64-unknown-linux-gnu", "aarch64-apple-darwin"] },
+          "accelerator": {
+            "type": "object",
+            "required": ["type"],
+            "additionalProperties": false,
+            "properties": {
+              "type": { "const": "nvidia_cuda" },
+              "min_compute_capability": { "type": "string", "pattern": "^[0-9]+\\.[0-9]+$" },
+              "min_driver_version": { "type": "string", "pattern": "^[0-9]+(\\.[0-9]+)*$" }
+            }
+          },
+          "requires": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": { "min_macos": { "type": "string", "pattern": "^[0-9]+(\\.[0-9]+)*$" } }
+          },
+          "asset": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._+-]*\\.xz$" },
+          "compression": { "const": "xz" },
+          "file_name": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._+-]{0,127}\\.(so|dylib)$" },
+          "uncompressed_sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+          "uncompressed_size": { "type": "integer", "minimum": 1, "maximum": 1073741824 }
+        }
+      }
+    }
+  }
+}
