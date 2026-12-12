@@ -50,9 +50,9 @@ The "conductor" column tells whether jobworkerp-conductor also enforces the rule
 | `id` | `[a-z0-9][a-z0-9._-]{0,63}`, not `.` or `..` (it becomes a directory name, and macOS file systems ignore case) | official, mirror |
 | `runner_name` | `[A-Za-z][A-Za-z0-9_-]{0,127}` without `___` (the conductor names methods `name___method`) | official, mirror |
 | 〃 | unique among plugins ignoring case; not a built-in runner name ignoring case (enum `RunnerType` of jobworkerp, reserved names included); never changes | CI only |
-| `description` | 1 to 1024 characters | CI only |
+| `description` | 1 to 1024 characters | CI only (the conductor empties a longer value, with a warning) |
 | `repository` | `https://github.com/jobworkerp-rs/<name>`, no trailing `/` or `.git` | official |
-| `license` | SPDX license expression | CI only |
+| `license` | SPDX license expression | CI only (the conductor empties a value over 256 characters, with a warning) |
 | `version` | `MAJOR.MINOR.PATCH` without leading `v`, prerelease or build metadata; at most 64 characters. The release tag is `v` + `version` | official, mirror |
 | `versions` | at least one, in descending SemVer order. The conductor treats the array order as newest first | CI only |
 | `abi` | required; `major` and `minor` are non-negative integers | official, mirror |
