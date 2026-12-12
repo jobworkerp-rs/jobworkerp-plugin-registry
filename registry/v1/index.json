@@ -1,4 +1,68 @@
 {
   "schema_version": 1,
-  "plugins": []
+  "plugins": [
+    {
+      "id": "whisper",
+      "runner_name": "Whisper",
+      "description": "Whisper speech recognition: transcribes audio files, PCM and real-time streams with OpenAI Whisper models via Candle (CPU, NVIDIA CUDA, Apple Metal)",
+      "repository": "https://github.com/jobworkerp-rs/whisper-runner",
+      "license": "MIT",
+      "versions": [
+        {
+          "version": "0.1.2",
+          "abi": {
+            "major": 1,
+            "minor": 1
+          },
+          "yanked": null,
+          "variants": [
+            {
+              "name": "cpu",
+              "target": "x86_64-unknown-linux-gnu",
+              "asset": "whisper_runner-x86_64-linux.so.xz",
+              "url": "https://github.com/jobworkerp-rs/whisper-runner/releases/download/v0.1.2/whisper_runner-x86_64-linux.so.xz",
+              "compression": "xz",
+              "sha256": "c45a97191f9c313e4fcb58187452962d904d21cdbdd0dff9c2aeaa48aba310ba",
+              "size": 14623556,
+              "file_name": "libwhisper_runner.so",
+              "uncompressed_sha256": "3315db6034d95ea5fa352427279fc68ccff928927703fd841c0eca01f9253f56",
+              "uncompressed_size": 95193464
+            },
+            {
+              "name": "cuda12.8-cc89",
+              "target": "x86_64-unknown-linux-gnu",
+              "accelerator": {
+                "type": "nvidia_cuda",
+                "min_compute_capability": "8.9",
+                "min_driver_version": "570"
+              },
+              "asset": "whisper_runner_cuda-x86_64-linux-cuda12.8-cc89.so.xz",
+              "url": "https://github.com/jobworkerp-rs/whisper-runner/releases/download/v0.1.2/whisper_runner_cuda-x86_64-linux-cuda12.8-cc89.so.xz",
+              "compression": "xz",
+              "sha256": "70d825b875f58fae9f9f022032b37e4964eab010144c2b07a4b870f105812fb8",
+              "size": 15719364,
+              "file_name": "libwhisper_runner.so",
+              "uncompressed_sha256": "4952bed145f5727a50b64401124ac950b7bb4a2a43e77436d73c6b4ee280de13",
+              "uncompressed_size": 115946112
+            },
+            {
+              "name": "metal",
+              "target": "aarch64-apple-darwin",
+              "requires": {
+                "min_macos": "14.0"
+              },
+              "asset": "whisper_runner_metal-aarch64-darwin.dylib.xz",
+              "url": "https://github.com/jobworkerp-rs/whisper-runner/releases/download/v0.1.2/whisper_runner_metal-aarch64-darwin.dylib.xz",
+              "compression": "xz",
+              "sha256": "0727565578bc1246b41d62ae64c0e5d3fbb13c52c48fcffc937f9a312da3fe6d",
+              "size": 13087176,
+              "file_name": "libwhisper_runner.dylib",
+              "uncompressed_sha256": "a8572cfda6b81360c1de923f370a4efa2b6fb9a72b4c4aa496cc5b3023d06eca",
+              "uncompressed_size": 78988240
+            }
+          ]
+        }
+      ]
+    }
+  ]
 }
