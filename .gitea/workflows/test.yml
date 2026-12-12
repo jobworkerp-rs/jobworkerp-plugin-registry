@@ -1,0 +1,47 @@
+name: test
+
+# Tests the tools of the pull request and checks its index against the rules,
+# without any secret. This workflow runs the pull request's own code, so it is
+# not what keeps entries trustworthy; verify.yml is.
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Install tools
+        run: |
+          set -euo pipefail
+          SUDO=; [ "$(id -u)" = 0 ] || SUDO=sudo
+          if ! python3 -c 'import venv, ensurepip' 2>/dev/null || ! command -v xz >/dev/null; then
+            $SUDO apt-get update
+            $SUDO apt-get install -y --no-install-recommends python3 python3-venv xz-utils ca-certificates
+          fi
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install --quiet --require-hashes --only-binary=:all: -r requirements-ci.txt
+
+      - name: Test the tools
+        env:
+          REGISTRY_REQUIRE_JSONSCHEMA: "1"
+          REGISTRY_REQUIRE_TOOLS: "1"
+        run: |
+          "$RUNNER_TEMP/venv/bin/python" -m unittest discover -s tests -t . -v
+
+      # Early feedback on the rules; releases are verified in verify.yml,
+      # which also covers pushes to main.
+      - name: Check the index rules
+        if: github.event_name == 'pull_request'
+        run: python3 -I scripts/verify-pull-request --base-ref origin/main --head-ref HEAD --skip-verify

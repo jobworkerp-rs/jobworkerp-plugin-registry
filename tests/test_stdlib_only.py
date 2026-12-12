@@ -41,7 +41,7 @@ class StdlibOnlyTest(unittest.TestCase):
         self.assertIn("--definition", result.stdout)
 
     def test_the_scripts_run_isolated(self):
-        for script in ("check-registry", "verify-release", "add-release"):
+        for script in ("check-registry", "verify-release", "add-release", "verify-pull-request"):
             with self.subTest(script=script):
                 result = subprocess.run(
                     [sys.executable, "-I", str(ROOT / "scripts" / script), "--help"], capture_output=True, text=True, cwd="/"

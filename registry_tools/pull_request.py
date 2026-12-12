@@ -9,11 +9,11 @@ from __future__ import annotations
 
 import json
 import os
-import subprocess
 import urllib.error
 import urllib.request
 
 from registry_tools.errors import RegistryToolError
+from registry_tools.gitutil import run_git
 
 
 class PullRequestError(RegistryToolError):
@@ -28,10 +28,8 @@ def _setting(name: str) -> str:
 
 
 def _git(*args: str) -> None:
-    try:
-        subprocess.run(["git", *args], check=True)
-    except (OSError, subprocess.CalledProcessError) as error:
-        raise PullRequestError(f"git {args[0]} failed: {error}") from None
+    # Unlike the trusted check, this runs on the maintainer's checkout, so its hooks apply.
+    run_git(".", *args, error=PullRequestError, capture=False)
 
 
 def open_pull_request(index_path: str, branch: str, title: str, write_index) -> str:

@@ -258,6 +258,16 @@ def yanked_errors(yanked: Any) -> list[str]:
     return []
 
 
+def requirement_errors(variant: dict) -> list[str]:
+    """Checks `accelerator` and `requires` where present (an empty or null value is malformed too)."""
+    errors = []
+    if "accelerator" in variant:
+        errors += accelerator_errors(variant["accelerator"])
+    if "requires" in variant:
+        errors += requires_errors(variant["requires"])
+    return errors
+
+
 def variant_errors(variant: Any, *, in_manifest: bool) -> list[str]:
     """Rules for one variant; the manifest lacks url, sha256 and size."""
     if not isinstance(variant, dict):
@@ -269,10 +279,7 @@ def variant_errors(variant: Any, *, in_manifest: bool) -> list[str]:
     target_ok = isinstance(target, str) and target in TARGETS
     if not target_ok:
         errors.append(f"target must be one of {sorted(TARGETS)}")
-    if "accelerator" in variant:
-        errors += accelerator_errors(variant["accelerator"])
-    if "requires" in variant:
-        errors += requires_errors(variant["requires"])
+    errors += requirement_errors(variant)
     if not matches(ASSET_RE, variant.get("asset")):
         errors.append("asset does not match the asset rule")
     compression = variant.get("compression")

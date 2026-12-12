@@ -77,6 +77,7 @@ The "conductor" column tells whether jobworkerp-conductor also enforces the rule
 - In an existing version only `yanked` may change. Adding a variant to an existing version is refused.
 - A pull request that changes entries must not also change the tooling (`scripts/`, `registry_tools/`, `schema/`, `actions/`, `.gitea/`, `tests/`, `requirements-ci.txt`), because a pull request runs its own checks.
 - CI re-verifies every added version (see "Release verification") and compares the whole entry with the verified values. Changes that only set `yanked` are not re-verified, so that broken or deleted releases can still be withdrawn.
+- A pull request is judged by its index merged into the current main, read as data by main's tools (see "Trust" in the [README](../README.md)). A pull request that conflicts with main must be updated first.
 
 ### Which index is official (conductor)
 

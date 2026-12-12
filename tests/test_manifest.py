@@ -88,6 +88,15 @@ class BuildManifestTest(unittest.TestCase):
         with self.assertRaisesRegex(manifest.ManifestError, "version"):
             manifest.build_manifest(definition)
 
+    def test_invalid_requirement_values_are_refused_not_dropped(self):
+        for key, value in (("accelerator", {}), ("accelerator", None), ("requires", None), ("requires", []), ("accelerator", {"type": "nvidia_cuda", "x": 1})):
+            with self.subTest(key=key, value=value), self.assertRaisesRegex(manifest.ManifestError, key):
+                manifest.build_manifest(self.definition(**{key: value}))
+
+    def test_an_empty_requires_is_left_out(self):
+        result = manifest.build_manifest(self.definition(requires={}))
+        self.assertNotIn("requires", result["variants"][0])
+
     def test_unknown_definition_keys_are_refused(self):
         with self.assertRaisesRegex(manifest.ManifestError, "unknown"):
             manifest.build_manifest(self.definition(sha256="a" * 64))

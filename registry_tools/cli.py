@@ -1,4 +1,4 @@
-"""Command line entry points behind scripts/check-registry, verify-release and add-release.
+"""Command line entry points behind the scripts in scripts/.
 
 They parse arguments, print, and turn RegistryToolError into exit code 1.
 """
@@ -11,7 +11,7 @@ import json
 import sys
 from pathlib import Path
 
-from registry_tools import pull_request, registry, rules, verify
+from registry_tools import candidate, pull_request, registry, rules, verify
 from registry_tools.errors import RegistryToolError
 
 
@@ -20,24 +20,23 @@ def _fail(error: object) -> int:
     return 1
 
 
-def check_main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Checks the registry index against the rules and main.")
-    parser.add_argument("--index", default=registry.INDEX_PATH)
-    parser.add_argument("--base", required=True, help="index.json of main; a missing file means the empty index")
-    parser.add_argument("--changed-files", help="file listing the paths the pull request changes")
+def _add_skip_verify(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--skip-verify", action="store_true", help="local use only; CI always verifies")
-    args = parser.parse_args(argv)
 
-    head = registry.load(args.index)
-    base = registry.load(args.base) if Path(args.base).is_file() else registry.EMPTY_INDEX
+
+def _check(head: object, base: object, changed: list[str] | None, *, skip_verify: bool) -> int:
+    """Runs the rules, the change rules and, unless skipped, release verification.
+
+    `changed` None skips the path rule; only local runs of check-registry
+    without --changed-files do that.
+    """
     result = registry.changes(base, head)
     errors = rules.index_errors(head) + result.errors
-    if args.changed_files:
-        changed = [line.strip() for line in Path(args.changed_files).read_text().splitlines() if line.strip()]
+    if changed is not None:
         errors += registry.path_errors(changed, entries_changed=head != base)
     verified = 0
     if not errors and result.added_versions:
-        if args.skip_verify:
+        if skip_verify:
             print(f"warning: added versions were not verified: {result.added_versions}")
         else:
             errors += verify.verify_added_versions(head, result.added_versions)
@@ -48,6 +47,38 @@ def check_main(argv: list[str] | None = None) -> int:
         return 1
     print(f"ok: {len(head['plugins'])} plugins; verified {verified} added versions")
     return 0
+
+
+def check_main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Checks the registry index against the rules and main.")
+    parser.add_argument("--index", default=registry.INDEX_PATH)
+    parser.add_argument("--base", required=True, help="index.json of main; a missing file means the empty index")
+    parser.add_argument("--changed-files", help="file listing the paths the pull request changes")
+    _add_skip_verify(parser)
+    args = parser.parse_args(argv)
+
+    head = registry.load(args.index)
+    base = registry.load(args.base) if Path(args.base).is_file() else registry.EMPTY_INDEX
+    changed = None
+    if args.changed_files:
+        changed = [line.strip() for line in Path(args.changed_files).read_text().splitlines() if line.strip()]
+    return _check(head, base, changed, skip_verify=args.skip_verify)
+
+
+def verify_pull_request_main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(
+        description="Checks a pull request merged into main (or a pushed range), reading it only as data."
+    )
+    parser.add_argument("--repo", default=".", help="the git repository (main's trusted checkout)")
+    parser.add_argument("--base-ref", default="HEAD", help="main, or the commit before a push")
+    parser.add_argument("--head-ref", required=True, help="the pull request head, or the pushed commit")
+    _add_skip_verify(parser)
+    args = parser.parse_args(argv)
+    try:
+        merged = candidate.build_candidate(Path(args.repo), args.base_ref, args.head_ref)
+    except RegistryToolError as error:
+        return _fail(error)
+    return _check(merged.index, merged.base_index, merged.changed_files, skip_verify=args.skip_verify)
 
 
 def verify_main(argv: list[str] | None = None) -> int:

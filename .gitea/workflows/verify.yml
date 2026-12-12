@@ -1,0 +1,82 @@
+name: verify
+
+# The check that keeps entries trustworthy: added versions are re-verified
+# against their GitHub releases (SHA-256, sizes, binaries and build
+# provenance) and compared with the index.
+#
+# Pull requests are checked with pull_request_target, which runs this file and
+# the tools as they are on main. The pull request is read only as data (its
+# index merged into main, and the paths it changes) and none of its code runs
+# here, so it can neither weaken the checks nor run code next to the secret.
+# Make this job a required status check of main.
+on:
+  pull_request_target:
+    branches: [main]
+    types: [opened, synchronize, reopened]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+env:
+  GH_VERSION: "2.104.0"
+  GH_SHA256: "98cb101ad87dbbd3f6b2f2bfcbd43197ccd07643140121d8a9cfaa91eadbc24e"
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      # pull_request_target checks out main, not the pull request.
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Ensure runtime tools
+        run: |
+          set -euo pipefail
+          SUDO=; [ "$(id -u)" = 0 ] || SUDO=sudo
+          if ! command -v python3 >/dev/null || ! command -v curl >/dev/null || ! command -v git >/dev/null; then
+            $SUDO apt-get update
+            $SUDO apt-get install -y --no-install-recommends python3 curl git ca-certificates
+          fi
+
+      # gh verifies the build provenance of plugin releases; pinned by checksum.
+      - name: Install gh
+        run: |
+          set -euo pipefail
+          archive="gh_${GH_VERSION}_linux_amd64.tar.gz"
+          curl -fsSL -o "$RUNNER_TEMP/$archive" "https://github.com/cli/cli/releases/download/v${GH_VERSION}/${archive}"
+          echo "${GH_SHA256}  $RUNNER_TEMP/$archive" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/$archive" -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/gh_${GH_VERSION}_linux_amd64/bin" >>"$GITHUB_PATH"
+
+      - name: Verify
+        env:
+          GH_TOKEN: ${{ secrets.REGISTRY_GITHUB_TOKEN }}
+          EVENT_NAME: ${{ github.event_name }}
+          EVENT_BEFORE: ${{ github.event.before }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          gh --version
+          if [ "$EVENT_NAME" = "pull_request_target" ]; then
+            git fetch --quiet --no-tags origin "+refs/pull/${PR_NUMBER}/head:refs/remotes/pull/head"
+            if [ "$(git rev-parse refs/remotes/pull/head)" != "$PR_HEAD_SHA" ]; then
+              echo "::error::the pull request head moved while this run started; re-run it"
+              exit 1
+            fi
+            python3 -I scripts/verify-pull-request --base-ref HEAD --head-ref "$PR_HEAD_SHA"
+          else
+            # A push to main runs main's own (reviewed) tools on the pushed
+            # range; merging the earlier commit into HEAD is a no-op.
+            base_ref=HEAD^
+            if [ -n "$EVENT_BEFORE" ] && [ "$EVENT_BEFORE" != "0000000000000000000000000000000000000000" ]; then
+              base_ref=$EVENT_BEFORE
+            fi
+            python3 -I scripts/verify-pull-request --base-ref "$base_ref" --head-ref HEAD
+          fi

@@ -39,6 +39,10 @@ def _build_variant(index: int, variant: object) -> dict:
         problems = library.file_library_errors(path, target, variant.get("requires"))
         if problems:
             raise ManifestError(f"variants[{index}] ({path.name}): {'; '.join(problems)}")
+    # variant_entry drops empty requirements, so malformed ones must be refused first.
+    problems = rules.requirement_errors(variant)
+    if problems:
+        raise ManifestError(f"variants[{index}]: {'; '.join(problems)}")
     digest, size = library.hash_file(path)
     return rules.variant_entry(
         {**variant, "compression": "xz", "uncompressed_sha256": digest, "uncompressed_size": size}

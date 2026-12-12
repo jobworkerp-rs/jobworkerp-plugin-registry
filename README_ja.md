@@ -13,7 +13,7 @@
 | `docs/registry-format.md` | 一覧と manifest の形と規則、リリースの確かめ方（英語） |
 | `docs/plugin-release.md` | 一覧に載せるためにプラグインのリリースが満たすこと（英語） |
 | `actions/plugin-manifest/` | リリースの job で manifest を書く composite action |
-| `scripts/` | `check-registry`（CI）、`verify-release`、`add-release` |
+| `scripts/` | `verify-pull-request` と `check-registry`（CI）、`verify-release`、`add-release` |
 
 conductor は、既定で `https://raw.githubusercontent.com/jobworkerp-rs/jobworkerp-plugin-registry/main/registry/v1/index.json` を読みます。
 
@@ -27,7 +27,11 @@ conductor は、既定で `https://raw.githubusercontent.com/jobworkerp-rs/jobwo
 
 項目は消さず、変えません。版を取り下げるときは `yanked` に理由を書きます。
 
+確かめは、`main` の workflow と道具で、PR を `main` に merge した結果に対して行います。PR はデータとしてだけ読むので、PR が自分を判定する検査を変えることはできません。`verify` の job を `main` の必須の status check にしてください。
+
 このリポジトリは社内の Gitea で管理し、push mirror で GitHub に写しています。PR は bot が出し、管理者が承認します。
+
+CI の secret `REGISTRY_GITHUB_TOKEN` は、`verify.yml` がリリースと attestation を読むのに使います。ただし、このリポジトリの枝からの PR は、自分の `test.yml` を書き換えて secret を読むことができます。そのため、公開のリポジトリの読み取りだけを許す fine-grained token にし、ほかの権限は与えないでください。
 
 ## 開発
 
