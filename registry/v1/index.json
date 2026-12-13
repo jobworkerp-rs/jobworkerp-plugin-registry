@@ -69,7 +69,7 @@
             "major": 1,
             "minor": 1
           },
-          "yanked": null,
+          "yanked": "The CUDA variant needs the CUDA 12 runtime libraries and fails to load without them; use 0.1.4.",
           "variants": [
             {
               "name": "cpu",
