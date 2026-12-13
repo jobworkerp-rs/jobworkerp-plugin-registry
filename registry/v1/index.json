@@ -9,6 +9,61 @@
       "license": "MIT",
       "versions": [
         {
+          "version": "0.1.4",
+          "abi": {
+            "major": 1,
+            "minor": 1
+          },
+          "yanked": null,
+          "variants": [
+            {
+              "name": "cpu",
+              "target": "x86_64-unknown-linux-gnu",
+              "asset": "whisper_runner-x86_64-linux.so.xz",
+              "url": "https://github.com/jobworkerp-rs/whisper-runner/releases/download/v0.1.4/whisper_runner-x86_64-linux.so.xz",
+              "compression": "xz",
+              "sha256": "d1280768626107316afa0705d54545fd753aec7647233f2c8be869507c78e9be",
+              "size": 14932904,
+              "file_name": "libwhisper_runner.so",
+              "uncompressed_sha256": "6580a38541d023565650c99e0a3b6eeb94b7fd95613fd9c001d1f3e04c680075",
+              "uncompressed_size": 97063656
+            },
+            {
+              "name": "cuda13.0-cc89",
+              "target": "x86_64-unknown-linux-gnu",
+              "accelerator": {
+                "type": "nvidia_cuda",
+                "min_compute_capability": "8.9",
+                "min_driver_version": "580",
+                "cuda_runtime": "13"
+              },
+              "asset": "whisper_runner_cuda-x86_64-linux-cuda13.0-cc89.so.xz",
+              "url": "https://github.com/jobworkerp-rs/whisper-runner/releases/download/v0.1.4/whisper_runner_cuda-x86_64-linux-cuda13.0-cc89.so.xz",
+              "compression": "xz",
+              "sha256": "aaaf74daa171542d51ec4f45a52b9304cfae855ee9d612119d00a661193d94c4",
+              "size": 16023796,
+              "file_name": "libwhisper_runner.so",
+              "uncompressed_sha256": "2e1940c96c27cc6d3d035eb9d0bcbf05532f4d910bc192c2e4bf79f926d9ebe6",
+              "uncompressed_size": 117660688
+            },
+            {
+              "name": "metal",
+              "target": "aarch64-apple-darwin",
+              "requires": {
+                "min_macos": "14.0"
+              },
+              "asset": "whisper_runner_metal-aarch64-darwin.dylib.xz",
+              "url": "https://github.com/jobworkerp-rs/whisper-runner/releases/download/v0.1.4/whisper_runner_metal-aarch64-darwin.dylib.xz",
+              "compression": "xz",
+              "sha256": "e84e0163fc67cbd3e98581dd87a6a63f76fbfda97a8e7853bbc0a697efddb936",
+              "size": 13334084,
+              "file_name": "libwhisper_runner.dylib",
+              "uncompressed_sha256": "af0c13a47bc84d01c3478bc8ec47e084588f902e0ef025661ad2e538c9bd0fc3",
+              "uncompressed_size": 80421616
+            }
+          ]
+        },
+        {
           "version": "0.1.2",
           "abi": {
             "major": 1,
