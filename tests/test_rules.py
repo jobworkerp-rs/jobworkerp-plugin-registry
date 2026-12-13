@@ -92,11 +92,25 @@ class IndexRulesTest(unittest.TestCase):
             "unknown keys": {"requires": {"min_glibc": "2.35"}},
             "min_macos must be dotted": {"requires": {"min_macos": "fourteen"}},
             "min_compute_capability must look like": {"accelerator": {"type": "nvidia_cuda", "min_compute_capability": "89"}},
+            "cuda_runtime must be": {"accelerator": {"type": "nvidia_cuda", "cuda_runtime": "13.0"}},
         }
         for fragment, fields in cases.items():
             with self.subTest(fragment=fragment):
                 plugin = support.plugin(versions=[support.version_entry(variants=[support.variant(**fields)])])
                 self.assert_refused(support.index(plugin), fragment)
+
+    def test_cuda_runtime_is_a_major_version_in_a_string(self):
+        def accelerator(value):
+            return {"type": "nvidia_cuda", "min_driver_version": "580", "cuda_runtime": value}
+
+        for good in ("12", "13", "100"):
+            with self.subTest(good=good):
+                plugin = support.plugin(versions=[support.version_entry(variants=[support.variant(accelerator=accelerator(good))])])
+                self.assertEqual(rules.index_errors(support.index(plugin)), [])
+        for bad in ("13.0", 13, "0", "013", "", None, True):
+            with self.subTest(bad=bad):
+                plugin = support.plugin(versions=[support.version_entry(variants=[support.variant(accelerator=accelerator(bad))])])
+                self.assert_refused(support.index(plugin), "cuda_runtime must be")
 
     def test_a_size_given_as_true_is_refused(self):
         plugin = support.plugin(versions=[support.version_entry(variants=[support.variant(size=True)])])
