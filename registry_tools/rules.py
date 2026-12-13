@@ -33,6 +33,8 @@ FILE_NAME_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9._+-]{0,127}\.(so|dylib)")
 SHA256_RE = re.compile(r"[0-9a-f]{64}")
 COMPUTE_CAPABILITY_RE = re.compile(r"[0-9]+\.[0-9]+")
 DOTTED_VERSION_RE = re.compile(r"[0-9]+(\.[0-9]+)*")
+# The major version of a CUDA Toolkit, as in the sonames of its libraries (libcudart.so.13).
+CUDA_RUNTIME_RE = re.compile(r"[1-9][0-9]*")
 SPDX_ID_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9.+-]*")
 
 
@@ -75,7 +77,7 @@ BUILTIN_RUNNER_NAMES = frozenset(
     )
 )
 
-ACCELERATOR_KEYS = {"type", "min_compute_capability", "min_driver_version"}
+ACCELERATOR_KEYS = {"type", "min_compute_capability", "min_driver_version", "cuda_runtime"}
 ACCELERATOR_TYPES = {"nvidia_cuda"}
 REQUIRES_KEYS = {"min_macos"}
 COMPRESSIONS = {"xz"}
@@ -229,6 +231,8 @@ def accelerator_errors(accelerator: Any) -> list[str]:
         errors.append("accelerator.min_compute_capability must look like 8.9")
     if "min_driver_version" in accelerator and not matches(DOTTED_VERSION_RE, accelerator["min_driver_version"]):
         errors.append("accelerator.min_driver_version must be dotted numbers")
+    if "cuda_runtime" in accelerator and not matches(CUDA_RUNTIME_RE, accelerator["cuda_runtime"]):
+        errors.append("accelerator.cuda_runtime must be a CUDA major version such as 13")
     return errors
 
 

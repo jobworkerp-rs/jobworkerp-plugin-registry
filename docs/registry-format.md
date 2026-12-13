@@ -62,6 +62,7 @@ The "conductor" column tells whether jobworkerp-conductor also enforces the rule
 | `accelerator` | optional; without it the variant has no GPU requirement (CPU builds, Metal builds for Apple Silicon). `type` is `nvidia_cuda` | see Reading rules |
 | `accelerator.min_compute_capability` | optional, `[0-9]+.[0-9]+`, compared as an integer pair | official, mirror |
 | `accelerator.min_driver_version` | optional, dotted numbers compared number by number, missing parts are 0 (`570` ≤ `570.86.15`) | official, mirror |
+| `accelerator.cuda_runtime` | optional, `[1-9][0-9]*`: the major version of the CUDA Toolkit whose runtime libraries the library links dynamically (`13` for `libcudart.so.13`, `libcublas.so.13`, `libnvrtc.so.13` and the like). The host must have those libraries where its dynamic loader finds them. Omit it for a library that links CUDA statically or loads it at run time | official, mirror (a reader that does not know it lists the variant as unsupported) |
 | `requires` | optional; `min_macos` (dotted numbers) is the only key. Required when the library's minimum macOS version is above 11.0, and must be at least that version | see Reading rules |
 | `asset` | `[A-Za-z0-9][A-Za-z0-9._+-]*\.xz` | official (usable variants only) |
 | `url` | exactly `repository` + `/releases/download/v` + `version` + `/` + `asset` | official (usable variants only) |

@@ -83,6 +83,12 @@ class VerifyReleaseTest(unittest.TestCase):
             sorted(["jobworkerp-plugin.hello.json", "hello_runner-x86_64-linux.so.xz", "hello_runner-aarch64-darwin.dylib.xz"]),
         )
 
+    def test_a_cuda_runtime_requirement_is_carried_into_the_entry(self):
+        accelerator = {"type": "nvidia_cuda", "min_compute_capability": "8.9", "min_driver_version": "580", "cuda_runtime": "13"}
+        self.publish({"hello_runner-x86_64-linux.so.xz": ({"name": "cuda13.0-cc89", "accelerator": accelerator}, support.elf())})
+        (variant,) = self.run_verify().entry["variants"]
+        self.assertEqual(variant["accelerator"], accelerator)
+
     def test_drafts_prereleases_and_missing_releases_are_refused(self):
         self.publish({"hello_runner-x86_64-linux.so.xz": ({}, support.elf())}, draft=True)
         self.assert_refused("draft")
