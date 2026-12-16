@@ -338,6 +338,70 @@
           ]
         }
       ]
+    },
+    {
+      "id": "fastembed-mm-embedding",
+      "runner_name": "FastembedMultimodalEmbeddingRunner",
+      "description": "Multimodal embedding: maps text and images into one vector space with Qwen3-VL, Qwen3 text and ModernBERT ONNX models through fastembed-rs (CPU, NVIDIA CUDA, Apple Metal; requires an x86-64-v3 CPU on Linux)",
+      "repository": "https://github.com/jobworkerp-rs/mm-embedding-runner",
+      "license": "MIT",
+      "versions": [
+        {
+          "version": "0.1.3",
+          "abi": {
+            "major": 1,
+            "minor": 1
+          },
+          "yanked": null,
+          "variants": [
+            {
+              "name": "cpu-v3",
+              "target": "x86_64-unknown-linux-gnu",
+              "asset": "mm_embedding_runner-x86_64_v3-linux.so.xz",
+              "url": "https://github.com/jobworkerp-rs/mm-embedding-runner/releases/download/v0.1.3/mm_embedding_runner-x86_64_v3-linux.so.xz",
+              "compression": "xz",
+              "sha256": "4ee374e75c0d57baa891334b5fea51eec3f55a93172fca9942a5b724f954510f",
+              "size": 22810404,
+              "file_name": "libmm_embedding_runner.so",
+              "uncompressed_sha256": "786d130450870d1eef52f0411efe253ee1243fa3c0bb38d92f4ec5c5a224ee17",
+              "uncompressed_size": 123866680
+            },
+            {
+              "name": "cuda13.0-cc89",
+              "target": "x86_64-unknown-linux-gnu",
+              "accelerator": {
+                "type": "nvidia_cuda",
+                "min_compute_capability": "8.9",
+                "min_driver_version": "580",
+                "cuda_runtime": "13"
+              },
+              "asset": "mm_embedding_runner_cuda-x86_64_v3-linux-cuda13.0-cc89.so.xz",
+              "url": "https://github.com/jobworkerp-rs/mm-embedding-runner/releases/download/v0.1.3/mm_embedding_runner_cuda-x86_64_v3-linux-cuda13.0-cc89.so.xz",
+              "compression": "xz",
+              "sha256": "266d9b2f4d586d2f8dcab47d89149f046c7dc617c86887666e80dadf8ecd0670",
+              "size": 23994804,
+              "file_name": "libmm_embedding_runner.so",
+              "uncompressed_sha256": "7322113f900421b89f605e2ecceab25130408bdc6367f3054acdc556b65581f8",
+              "uncompressed_size": 149917272
+            },
+            {
+              "name": "metal",
+              "target": "aarch64-apple-darwin",
+              "requires": {
+                "min_macos": "14.0"
+              },
+              "asset": "mm_embedding_runner_metal-aarch64-darwin.dylib.xz",
+              "url": "https://github.com/jobworkerp-rs/mm-embedding-runner/releases/download/v0.1.3/mm_embedding_runner_metal-aarch64-darwin.dylib.xz",
+              "compression": "xz",
+              "sha256": "bb367bc9697d8f9cfea9fcaaeeaeabd7094d9e1d535ef5c17b3253482fe9c0dc",
+              "size": 18595672,
+              "file_name": "libmm_embedding_runner.dylib",
+              "uncompressed_sha256": "a0bac1a0d3cd16418813f6675f544219a2f19c0589e65c5e59bb08a9360d6474",
+              "uncompressed_size": 98392928
+            }
+          ]
+        }
+      ]
     }
   ]
 }
