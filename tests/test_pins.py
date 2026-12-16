@@ -9,6 +9,7 @@ from registry_tools.github import GitHubError
 from tests import support
 
 SHA_A = "a" * 40
+ACTION = "jobworkerp-rs/jobworkerp-plugin-registry/actions/plugin-manifest"
 SHA_B = "B" * 40
 WORKFLOW = f"""
 jobs:
@@ -28,7 +29,7 @@ def compare_path(sha: str) -> str:
 
 
 def step(ref: str) -> str:
-    return f"      - uses: jobworkerp-rs/jobworkerp-plugin-registry/actions/plugin-manifest@{ref}\n"
+    return f"      - uses: {ACTION}@{ref}\n"
 
 
 class RegistryRefsTest(unittest.TestCase):
@@ -39,6 +40,18 @@ class RegistryRefsTest(unittest.TestCase):
     def test_other_actions_and_commented_out_steps_are_skipped(self):
         self.assertEqual(pins.registry_refs(["uses: actions/checkout@" + "c" * 40]), [])
         self.assertEqual(pins.registry_refs(["  # " + step("main")]), [])
+
+    def test_values_on_the_next_line_are_read(self):
+        # YAML formatters fold long lines; block scalars are valid too.
+        target = f"{ACTION}@main"
+        for text in (f"      - uses:\n          {target}\n", f"      - uses: >-\n          {target}\n",
+                     f"      - uses: |\n          {target}\n", f"      - uses:\n          '{target}'\n"):
+            with self.subTest(text=text):
+                self.assertEqual(pins.registry_refs([text]), ["main"])
+
+    def test_a_commented_out_line_between_key_and_value_is_skipped(self):
+        text = f"      - uses:\n        # {ACTION}@main\n          actions/checkout@v4\n"
+        self.assertEqual(pins.registry_refs([text]), [])
 
     def test_whole_refs_are_read(self):
         for ref in ("main", "v1", "deadbeef12", f"{SHA_A}-evil", f"{SHA_A}#x", "a" * 41):
@@ -97,6 +110,13 @@ class MainTest(unittest.TestCase):
         code, output = self.run_main()
         self.assertEqual(code, 1)
         self.assertIn("HTTP 404", output)
+
+    def test_a_folded_unpinned_ref_beside_a_pinned_one_fails(self):
+        folded = f"      - uses: >-\n          {ACTION}@main\n"
+        (self.workflows / "release.yml").write_text(WORKFLOW + folded)
+        code, output = self.run_main()
+        self.assertEqual(code, 1)
+        self.assertIn("not pinned to a commit SHA: main", output)
 
     def test_a_ref_that_is_not_a_commit_sha_fails_before_asking_github(self):
         for ref in ("main", "deadbeef12", f"{SHA_A}-evil"):

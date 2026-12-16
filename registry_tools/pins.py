@@ -22,7 +22,10 @@ REGISTRY = f"{ORGANIZATION}/{REGISTRY_REPO_NAME}"
 REACHABLE = {"ahead", "identical"}
 # The whole ref is read, so that a branch named like a SHA with a suffix is not
 # taken for the SHA. GitHub resolves owner and repository names ignoring case.
-REF_RE = re.compile(rf"uses['\"]?\s*:\s*['\"]?{re.escape(REGISTRY)}(?:/[^@'\"\s]*)?@([^'\"\s]+)", re.IGNORECASE)
+# The value may follow on the next line, plain or as a block scalar (`>-`, `|`).
+REF_RE = re.compile(
+    rf"uses['\"]?\s*:\s*(?:[|>][-+]?\s+)?['\"]?{re.escape(REGISTRY)}(?:/[^@'\"\s]*)?@([^'\"\s]+)", re.IGNORECASE
+)
 SHA_RE = re.compile(r"[0-9a-fA-F]{40}")
 WORKFLOW_SUFFIXES = (".yml", ".yaml")
 
@@ -34,15 +37,10 @@ class PinError(RegistryToolError):
 def registry_refs(workflows: Iterable[str]) -> list[str]:
     """The refs the workflows use the registry actions at, each once, in order of
     appearance. Commented-out lines are skipped."""
-    return list(
-        dict.fromkeys(
-            m.group(1)
-            for text in workflows
-            for line in text.splitlines()
-            if not line.lstrip().startswith("#")
-            for m in REF_RE.finditer(line)
-        )
+    uncommented = (
+        "\n".join(line for line in text.splitlines() if not line.lstrip().startswith("#")) for text in workflows
     )
+    return list(dict.fromkeys(m.group(1) for text in uncommented for m in REF_RE.finditer(text)))
 
 
 def main(argv: list[str] | None = None) -> int:

@@ -39,13 +39,14 @@ def expand(patterns: list[str]) -> list[Path]:
     """
     if not patterns:
         raise DefinitionError("no definition file was given")
-    found: set[str] = set()
+    # Path drops `./` and repeated slashes, so one file written two ways is listed once.
+    found: set[Path] = set()
     for pattern in patterns:
-        matches = [m for m in glob.glob(pattern) if Path(m).is_file()]
+        matches = [Path(m) for m in glob.glob(pattern) if Path(m).is_file()]
         if not matches:
             raise DefinitionError(f"{pattern} matches nothing")
         found.update(matches)
-    return [Path(p) for p in sorted(found)]
+    return sorted(found)
 
 
 def load(path: Path) -> dict:

@@ -153,6 +153,16 @@ class ReleaseDefinitionsTest(unittest.TestCase):
         self.assertIn("hello", err)
         self.assertEqual(list(self.out.iterdir()), [])
 
+    def test_runner_names_differing_only_in_case_write_nothing(self):
+        # The index refuses them too, but only after the release is published.
+        (self.definitions / "bye.json").write_text(
+            json.dumps(support.plugin_variants("bye", "bye_runner", runner_name="HELLOPLUGIN"))
+        )
+        code, err = self.run_main(f"{self.definitions}/*.json")
+        self.assertEqual(code, 1)
+        self.assertRegex(err, r"runner_name '(HelloPlugin|HELLOPLUGIN)' duplicates")
+        self.assertEqual(list(self.out.iterdir()), [])
+
     def test_one_broken_definition_writes_nothing(self):
         (self.dist / "bye_runner-x86_64-linux.so").unlink()
         code, err = self.run_main(f"{self.definitions}/*.json")

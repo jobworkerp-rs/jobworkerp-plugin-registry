@@ -411,17 +411,26 @@ def index_errors(index: Any) -> list[str]:
     if not isinstance(plugins, list):
         return ["plugins must be a list"]
     errors = []
-    seen: dict[str, dict[str, int]] = {"id": {}, "runner_name": {}}
     for position, plugin in enumerate(plugins):
         errors += [f"plugins[{position}]: {e}" for e in plugin_errors(plugin)]
-        if not isinstance(plugin, dict):
+    return errors + uniqueness_errors(plugins, [f"plugins[{position}]" for position in range(len(plugins))])
+
+
+def uniqueness_errors(entries: list, labels: list[str]) -> list[str]:
+    """`id` and `runner_name` unique among the entries, ignoring case; shared by
+    the index (its plugins) and the manifests of one release. `labels` names
+    each entry in the errors."""
+    errors = []
+    seen: dict[str, dict[str, int]] = {"id": {}, "runner_name": {}}
+    for position, entry in enumerate(entries):
+        if not isinstance(entry, dict):
             continue
         for key, values in seen.items():
-            value = plugin.get(key)
+            value = entry.get(key)
             if isinstance(value, str):
                 folded = value.casefold()
                 if folded in values:
-                    errors.append(f"plugins[{position}]: {key} {value!r} duplicates plugins[{values[folded]}]")
+                    errors.append(f"{labels[position]}: {key} {value!r} duplicates {labels[values[folded]]}")
                 values.setdefault(folded, position)
     return errors
 

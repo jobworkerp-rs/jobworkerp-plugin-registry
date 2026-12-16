@@ -74,16 +74,24 @@ class ExpandTest(unittest.TestCase):
         for name in ("b.json", "a.json"):
             (self.root / "plugin-variants" / name).write_text("{}")
 
+    def enter_root(self):
+        cwd = os.getcwd()
+        os.chdir(self.root)
+        self.addCleanup(os.chdir, cwd)
+
     def test_patterns_are_expanded_sorted_and_without_duplicates(self):
         paths = release_definition.expand([f"{self.root}/plugin-variants/*.json", f"{self.root}/plugin-variants/a.json"])
         self.assertEqual([p.name for p in paths], ["a.json", "b.json"])
 
     def test_patterns_are_relative_to_the_working_directory(self):
-        cwd = os.getcwd()
-        os.chdir(self.root)
-        self.addCleanup(os.chdir, cwd)
+        self.enter_root()
         self.assertEqual([str(p) for p in release_definition.expand(["plugin-variants/*.json"])],
                          ["plugin-variants/a.json", "plugin-variants/b.json"])
+
+    def test_the_same_file_written_differently_is_listed_once(self):
+        self.enter_root()
+        paths = release_definition.expand(["./plugin-variants/a.json", "plugin-variants//a.json", "plugin-variants/*.json"])
+        self.assertEqual([str(p) for p in paths], ["plugin-variants/a.json", "plugin-variants/b.json"])
 
     def test_a_pattern_matching_nothing_is_refused(self):
         with self.assertRaisesRegex(DefinitionError, "nothing"):

@@ -19,7 +19,6 @@ from __future__ import annotations
 
 import argparse
 import json
-from collections import Counter
 from pathlib import Path
 
 from registry_tools import jsonio, library, release_definition, rules
@@ -83,15 +82,17 @@ def build_manifest(definition: object) -> dict:
 def build_release_manifests(patterns: list[str], tag: str, dist: str) -> list[dict]:
     """The manifests of all definitions, built before anything is written."""
     version = release_definition.release_version(tag)
+    definitions = release_definition.load_all(patterns)
     manifests = []
-    for path, definition in release_definition.load_all(patterns):
+    for path, definition in definitions:
         try:
             manifests.append(build_manifest(release_definition.fill(definition, version, dist)))
         except RegistryToolError as error:
             raise ManifestError(f"{path}: {error}") from None
-    repeated = sorted(i for i, n in Counter(m["id"] for m in manifests).items() if n > 1)
-    if repeated:
-        raise ManifestError(f"several definitions have the id {repeated}")
+    # The index refuses these too, but only after the release is published under its tag.
+    duplicates = rules.uniqueness_errors(manifests, [str(path) for path, _ in definitions])
+    if duplicates:
+        raise ManifestError("; ".join(duplicates))
     return manifests
 
 
