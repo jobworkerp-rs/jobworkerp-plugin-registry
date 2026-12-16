@@ -591,6 +591,70 @@
           ]
         }
       ]
+    },
+    {
+      "id": "qwen3-tts",
+      "runner_name": "Qwen3TtsRunner",
+      "description": "Qwen3-TTS text-to-speech: synthesizes speech with preset voices, voice cloning from reference audio and voice design from a text description, with streaming output via Candle (CPU, NVIDIA CUDA, Apple Metal; requires an x86-64-v3 CPU on Linux)",
+      "repository": "https://github.com/jobworkerp-rs/qwen3-tts-runner",
+      "license": "MIT",
+      "versions": [
+        {
+          "version": "0.1.0",
+          "abi": {
+            "major": 1,
+            "minor": 1
+          },
+          "yanked": null,
+          "variants": [
+            {
+              "name": "cpu-v3",
+              "target": "x86_64-unknown-linux-gnu",
+              "asset": "qwen3_tts_runner-x86_64_v3-linux.so.xz",
+              "url": "https://github.com/jobworkerp-rs/qwen3-tts-runner/releases/download/v0.1.0/qwen3_tts_runner-x86_64_v3-linux.so.xz",
+              "compression": "xz",
+              "sha256": "dbe1d3d7d9ef8f59ce8712570c66dd6faf6fd00b3e380dd10f3310a9817eb9ac",
+              "size": 2836660,
+              "file_name": "libqwen3_tts_runner.so",
+              "uncompressed_sha256": "c7625bf3929ff520760cfb1b93aba9d982799f125a6cfad8be73da0942392dfd",
+              "uncompressed_size": 15448328
+            },
+            {
+              "name": "cuda13.0-cc89",
+              "target": "x86_64-unknown-linux-gnu",
+              "accelerator": {
+                "type": "nvidia_cuda",
+                "min_compute_capability": "8.9",
+                "min_driver_version": "580",
+                "cuda_runtime": "13"
+              },
+              "asset": "qwen3_tts_runner_cuda-x86_64_v3-linux-cuda13.0-cc89.so.xz",
+              "url": "https://github.com/jobworkerp-rs/qwen3-tts-runner/releases/download/v0.1.0/qwen3_tts_runner_cuda-x86_64_v3-linux-cuda13.0-cc89.so.xz",
+              "compression": "xz",
+              "sha256": "5e93ba455279d5db9d22094c747bef086480e7087d8e158fa1bf836258e23b2d",
+              "size": 3866440,
+              "file_name": "libqwen3_tts_runner.so",
+              "uncompressed_sha256": "d3ce917d1322d3704c532ee8649ca986adcc0ab21dd81a8ded96df03986143de",
+              "uncompressed_size": 36835336
+            },
+            {
+              "name": "metal",
+              "target": "aarch64-apple-darwin",
+              "requires": {
+                "min_macos": "14.0"
+              },
+              "asset": "qwen3_tts_runner_metal-aarch64-darwin.dylib.xz",
+              "url": "https://github.com/jobworkerp-rs/qwen3-tts-runner/releases/download/v0.1.0/qwen3_tts_runner_metal-aarch64-darwin.dylib.xz",
+              "compression": "xz",
+              "sha256": "ecbfb4af2cd196b94d9ef34f7b94e0a30d112ba9ea5675bf85bf05e72871547d",
+              "size": 2195472,
+              "file_name": "libqwen3_tts_runner.dylib",
+              "uncompressed_sha256": "7f8ed8be309fcaff2ccfe28d7e19563bcc4f12fa3bfc5f7db4e1ac4dc2b12c6f",
+              "uncompressed_size": 12178416
+            }
+          ]
+        }
+      ]
     }
   ]
 }
