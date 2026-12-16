@@ -41,7 +41,10 @@
           "requires": {
             "type": "object",
             "additionalProperties": false,
-            "properties": { "min_macos": { "type": "string", "pattern": "^[0-9]+(\\.[0-9]+)*$" } }
+            "properties": {
+              "min_macos": { "type": "string", "pattern": "^[0-9]+(\\.[0-9]+)*$" },
+              "x86_64_level": { "enum": ["v2", "v3", "v4"] }
+            }
           },
           "asset": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._+-]*\\.xz$" },
           "compression": { "const": "xz" },

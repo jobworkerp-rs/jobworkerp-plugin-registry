@@ -63,7 +63,9 @@ The "conductor" column tells whether jobworkerp-conductor also enforces the rule
 | `accelerator.min_compute_capability` | optional, `[0-9]+.[0-9]+`, compared as an integer pair | official, mirror |
 | `accelerator.min_driver_version` | optional, dotted numbers compared number by number, missing parts are 0 (`570` ≤ `570.86.15`) | official, mirror |
 | `accelerator.cuda_runtime` | optional, `[1-9][0-9]*`: the major version of the CUDA Toolkit whose runtime libraries the library links dynamically (`13` for `libcudart.so.13`, `libcublas.so.13`, `libnvrtc.so.13` and the like). The host must have those libraries where its dynamic loader finds them. Omit it for a library that links CUDA statically or loads it at run time | official, mirror (a reader that does not know it lists the variant as unsupported) |
-| `requires` | optional; `min_macos` (dotted numbers) is the only key. Required when the library's minimum macOS version is above 11.0, and must be at least that version | see Reading rules |
+| `requires` | optional; the keys are `min_macos` and `x86_64_level` | see Reading rules |
+| `requires.min_macos` | optional, dotted numbers. Required when the library's minimum macOS version is above 11.0, and must be at least that version | official, mirror |
+| `requires.x86_64_level` | optional, `v2`, `v3` or `v4`: the x86-64 psABI microarchitecture level the library is built for (`-Ctarget-cpu=x86-64-v3` needs `v3`; AVX2, FMA, BMI2 and the like). Only for `x86_64-unknown-linux-gnu`. A declaration of the build settings; the binary is not inspected | official, mirror (a reader that does not know it lists the variant as unsupported) |
 | `asset` | `[A-Za-z0-9][A-Za-z0-9._+-]*\.xz` | official (usable variants only) |
 | `url` | exactly `repository` + `/releases/download/v` + `version` + `/` + `asset` | official (usable variants only) |
 | `compression` | `xz` | see Reading rules |
