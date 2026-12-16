@@ -4,6 +4,9 @@ description: >-
   workflows is pinned to a full commit SHA (a branch, a tag or a short SHA
   fails) and that the commit is main of the registry or an ancestor of it.
   Any other mention of the registry on a line that is not a comment fails too.
+  It catches mistakes only: it runs at the commit it is pinned to, so it
+  cannot catch a pin to a tampered commit, which is left to the review of the
+  plugin repository.
   Run it in a job the release job needs. Uses only the Python standard library.
 inputs:
   workflows:

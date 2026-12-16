@@ -5,6 +5,11 @@ that only exists on a branch, or on a fork of the registry, could carry
 actions that main never accepted; they run with the release job's signing
 permissions. GitHub resolves such SHAs all the same, so this checks that each
 pinned commit is main or an ancestor of main.
+
+It catches mistakes only. The action runs at the commit it is pinned to, so
+a workflow that pins every registry action to a tampered commit runs a
+tampered check as well. Keeping the pins on reviewed commits is up to the
+review of the plugin repository; the registry cannot vouch for it.
 """
 
 from __future__ import annotations

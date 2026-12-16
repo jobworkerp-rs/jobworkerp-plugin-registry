@@ -52,11 +52,13 @@ Keep one definition file per plugin in the plugin repository, for example `plugi
 
 The actions in `actions/` use only the Python standard library (Python 3.9 or later, as on GitHub-hosted runners) or the shell, so they can run in the jobs that hold write and signing permissions. Pin them to a commit SHA of the GitHub mirror's `main`.
 
+The registry cannot vouch for the workflows of a plugin repository, so keeping these pins on commits of `main` is up to the review of that repository, Renovate pull requests included. `check-pinned-actions` runs at the commit it is pinned to, so it catches mistakes, not a workflow that pins every registry action to a tampered commit.
+
 | Action | Job | What it does |
 |---|---|---|
 | `check-plugin-exports` | each build job | Checks that the libraries export both V2 entry points and neither `load_multi_method_plugin` nor `load_plugin`. A shell script using `nm`, so it also runs on runners without Python |
 | `check-plugin-abi` | one build job with cargo and Python, after the dependencies are fetched | Checks the `abi` of every definition against the `jobworkerp-plugin-abi` crate that `Cargo.lock` pins |
-| `check-pinned-actions` | a job the publish job needs | Checks that every use of the registry actions in the workflows is pinned to a full commit SHA, and that the commit is on the registry's `main`. A branch, a tag or a short SHA fails, and so does any other mention of the registry on a line that is not a comment (it may be a use this check cannot read) |
+| `check-pinned-actions` | a job the publish job needs | Catches mistaken pins: checks that every use of the registry actions in the workflows is pinned to a full commit SHA, and that the commit is on the registry's `main`. A branch, a tag or a short SHA fails, and so does any other mention of the registry on a line that is not a comment (it may be a use this check cannot read) |
 | `plugin-manifest` | the publish job, before compressing | Writes `jobworkerp-plugin.<id>.json` for every definition from the uncompressed libraries, after checking their architecture, file type and macOS requirement |
 
 ```yaml
