@@ -31,9 +31,8 @@ class GitHub:
     download_base: str = field(default_factory=lambda: os.environ.get("REGISTRY_GITHUB_DOWNLOAD", GITHUB))
     token: str | None = field(default_factory=lambda: os.environ.get("GH_TOKEN") or None)
 
-    def release(self, repo: str, tag: str) -> dict:
-        url = f"{self.api_base}/repos/{ORGANIZATION}/{check_repo_name(repo)}/releases/tags/{tag}"
-        request = urllib.request.Request(url, headers={"Accept": "application/vnd.github+json"})
+    def _api(self, path: str, what: str) -> dict:
+        request = urllib.request.Request(f"{self.api_base}{path}", headers={"Accept": "application/vnd.github+json"})
         # The token only goes to the API, never to download hosts.
         if self.token:
             request.add_header("Authorization", f"Bearer {self.token}")
@@ -42,9 +41,22 @@ class GitHub:
                 return json.load(response)
         except urllib.error.HTTPError as error:
             error.close()
-            raise GitHubError(f"cannot read release {tag} of {repo}: HTTP {error.code}") from None
+            raise GitHubError(f"cannot read {what}: HTTP {error.code}") from None
         except (urllib.error.URLError, OSError, ValueError) as error:
-            raise GitHubError(f"cannot read release {tag} of {repo}: {error}") from None
+            raise GitHubError(f"cannot read {what}: {error}") from None
+
+    def release(self, repo: str, tag: str) -> dict:
+        return self._api(f"/repos/{ORGANIZATION}/{check_repo_name(repo)}/releases/tags/{tag}", f"release {tag} of {repo}")
+
+    def compare_status(self, repo: str, base: str, head: str) -> str:
+        """How `head` relates to `base` in the repository `repo`: ahead, identical, behind or diverged."""
+        # Only the status is read; one commit per page keeps the response small.
+        path = f"/repos/{ORGANIZATION}/{check_repo_name(repo)}/compare/{base}...{head}?per_page=1"
+        body = self._api(path, f"the comparison of {base} with {head}")
+        status = body.get("status") if isinstance(body, dict) else None
+        if not isinstance(status, str):
+            raise GitHubError(f"the comparison of {base} with {head} has no status")
+        return status
 
     def download(self, url: str, destination: Path, max_bytes: int) -> tuple[str, int]:
         """Downloads `url` (an https://github.com/... URL) and returns its SHA-256 and size."""

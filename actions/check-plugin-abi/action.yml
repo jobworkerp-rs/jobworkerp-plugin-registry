@@ -1,0 +1,24 @@
+name: jobworkerp plugin ABI check
+description: >-
+  Checks that the ABI version in a plugin's definitions is the one of the
+  jobworkerp-plugin-abi crate Cargo.lock pins. Needs cargo and Python 3.9 or
+  later; uses only the Python standard library.
+inputs:
+  definitions:
+    description: >-
+      Definition files, one per plugin: paths or glob patterns separated by
+      whitespace or newlines (for example plugin-variants/*.json).
+    required: true
+  manifest-dir:
+    description: The Cargo workspace of the plugin; run after the build has fetched the dependencies.
+    required: false
+    default: '.'
+runs:
+  using: composite
+  steps:
+    - name: Check the plugin ABI version
+      shell: bash
+      env:
+        DEFINITIONS: ${{ inputs.definitions }}
+        MANIFEST_DIR: ${{ inputs.manifest-dir }}
+      run: python3 -I "$GITHUB_ACTION_PATH/check_plugin_abi.py" --definitions "$DEFINITIONS" --manifest-dir "$MANIFEST_DIR"

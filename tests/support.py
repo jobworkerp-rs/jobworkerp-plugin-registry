@@ -13,7 +13,7 @@ import threading
 import unittest
 from pathlib import Path
 
-from registry_tools import github, rules, verify
+from registry_tools import github, rules
 
 ET_DYN = 3
 ET_EXEC = 2
@@ -91,6 +91,25 @@ def version_entry(version: str = "0.1.0", variants: list | None = None, **overri
     return value
 
 
+def plugin_variants(plugin_id: str = "hello", crate: str = "hello_runner", **overrides) -> dict:
+    """A definition as a plugin repository keeps it: no version, no library paths."""
+    value = {
+        "id": plugin_id,
+        "runner_name": f"{plugin_id.capitalize()}Plugin",
+        "abi": {"major": 1, "minor": 1},
+        "variants": [
+            {
+                "name": "cpu",
+                "target": "x86_64-unknown-linux-gnu",
+                "asset": f"{crate}-x86_64-linux.so.xz",
+                "file_name": f"lib{crate}.so",
+            }
+        ],
+    }
+    value.update(overrides)
+    return value
+
+
 def plugin(**overrides) -> dict:
     value = {
         "id": "hello",
@@ -109,11 +128,15 @@ def index(*plugins) -> dict:
 
 
 class FakeRelease:
-    """Serves a GitHub-like release API and download URLs from memory."""
+    """Serves a GitHub-like release API, commit comparisons and download URLs from memory."""
 
     def __init__(self) -> None:
         self.releases: dict[tuple[str, str], dict] = {}
         self.files: dict[str, bytes] = {}
+        # "<owner>/<repo>/compare/<base>...<head>" -> the comparison status
+        self.comparisons: dict[str, str] = {}
+        # (path, Authorization header) of each API request
+        self.requests: list[tuple[str, str | None]] = []
         handler = self._handler()
         self.server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
         self.base = f"http://127.0.0.1:{self.server.server_address[1]}"
@@ -144,6 +167,15 @@ class FakeRelease:
 
             def do_GET(self) -> None:
                 prefix = "/repos/jobworkerp-rs/"
+                if self.path.startswith("/repos/"):
+                    fake.requests.append((self.path, self.headers.get("Authorization")))
+                if self.path.startswith("/repos/") and "/compare/" in self.path:
+                    status = fake.comparisons.get(self.path[len("/repos/") :].split("?")[0])
+                    if status is None:
+                        self.send_error(404)
+                        return
+                    self._send(json.dumps({"status": status}).encode())
+                    return
                 if self.path.startswith(prefix) and "/releases/tags/" in self.path:
                     repo, tag = self.path[len(prefix) :].split("/releases/tags/")
                     body = fake.releases.get((repo, tag))
@@ -196,7 +228,7 @@ def release_assets(plugin_id: str, version: str, libraries: dict[str, tuple[dict
         "abi": {"major": 1, "minor": 1},
         "variants": variants,
     }
-    manifest_name = verify.manifest_name(plugin_id)
+    manifest_name = rules.manifest_name(plugin_id)
     assets[manifest_name] = json.dumps(manifest).encode()
     sums = "".join(f"{sha256(data)}  {name}\n" for name, data in assets.items())
     assets["SHA256SUMS"] = sums.encode()
@@ -210,7 +242,7 @@ def write(path: Path, data: bytes) -> Path:
 
 def manifest(plugin_id: str = "hello", version: str = "0.1.0") -> dict:
     assets = release_assets(plugin_id, version, {"hello_runner-x86_64-linux.so.xz": ({}, elf())})
-    return json.loads(assets[verify.manifest_name(plugin_id)])
+    return json.loads(assets[rules.manifest_name(plugin_id)])
 
 
 def temp_root(case: unittest.TestCase) -> Path:

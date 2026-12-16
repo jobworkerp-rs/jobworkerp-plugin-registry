@@ -114,5 +114,112 @@ class BuildManifestTest(unittest.TestCase):
         self.assertIn("error:", err.getvalue())
 
 
+class ReleaseDefinitionsTest(unittest.TestCase):
+    """--definitions: plugin-variants files without version and paths, as kept in a plugin repository."""
+
+    def setUp(self):
+        self.root = support.temp_root(self)
+        self.dist = self.root / "dist"
+        self.dist.mkdir()
+        self.out = self.root / "out"
+        self.out.mkdir()
+        self.definitions = self.root / "plugin-variants"
+        self.definitions.mkdir()
+        for plugin_id, crate in (("hello", "hello_runner"), ("bye", "bye_runner")):
+            support.write(self.dist / f"{crate}-x86_64-linux.so", support.elf())
+            (self.definitions / f"{plugin_id}.json").write_text(json.dumps(support.plugin_variants(plugin_id, crate)))
+
+    def run_main(self, *patterns, tag="v0.2.0", output_dir=None):
+        output_dir = self.out if output_dir is None else output_dir
+        argv = ["--definitions", *patterns, "--tag", tag, "--dist", str(self.dist), "--output-dir", str(output_dir)]
+        with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()) as err:
+            code = manifest.main(argv)
+        return code, err.getvalue()
+
+    def test_one_manifest_is_written_per_definition(self):
+        code, err = self.run_main(f"{self.definitions}/*.json")
+        self.assertEqual(code, 0, err)
+        self.assertEqual(sorted(p.name for p in self.out.iterdir()), ["jobworkerp-plugin.bye.json", "jobworkerp-plugin.hello.json"])
+        hello = json.loads((self.out / "jobworkerp-plugin.hello.json").read_text())
+        self.assertEqual(rules.manifest_errors(hello), [])
+        self.assertEqual(hello["version"], "0.2.0")
+        library = self.dist / "hello_runner-x86_64-linux.so"
+        self.assertEqual(hello["variants"][0]["uncompressed_sha256"], support.sha256(library.read_bytes()))
+
+    def test_duplicate_ids_write_nothing(self):
+        (self.definitions / "again.json").write_text((self.definitions / "hello.json").read_text())
+        code, err = self.run_main(f"{self.definitions}/*.json")
+        self.assertEqual(code, 1)
+        self.assertIn("hello", err)
+        self.assertEqual(list(self.out.iterdir()), [])
+
+    def test_runner_names_differing_only_in_case_write_nothing(self):
+        # The index refuses them too, but only after the release is published.
+        (self.definitions / "bye.json").write_text(
+            json.dumps(support.plugin_variants("bye", "bye_runner", runner_name="HELLOPLUGIN"))
+        )
+        code, err = self.run_main(f"{self.definitions}/*.json")
+        self.assertEqual(code, 1)
+        self.assertRegex(err, r"runner_name '(HelloPlugin|HELLOPLUGIN)' duplicates")
+        self.assertEqual(list(self.out.iterdir()), [])
+
+    def test_one_broken_definition_writes_nothing(self):
+        (self.dist / "bye_runner-x86_64-linux.so").unlink()
+        code, err = self.run_main(f"{self.definitions}/*.json")
+        self.assertEqual(code, 1)
+        self.assertIn("does not exist", err)
+        self.assertEqual(list(self.out.iterdir()), [])
+
+    def test_a_bad_tag_is_refused(self):
+        code, err = self.run_main(f"{self.definitions}/*.json", tag="0.2.0")
+        self.assertEqual(code, 1)
+        self.assertIn("vMAJOR.MINOR.PATCH", err)
+
+    def test_a_missing_output_directory_is_created_after_the_checks(self):
+        nested = self.out / "nested" / "manifests"
+        code, err = self.run_main(f"{self.definitions}/*.json", output_dir=nested)
+        self.assertEqual(code, 0, err)
+        self.assertEqual(len(list(nested.iterdir())), 2)
+        (self.dist / "bye_runner-x86_64-linux.so").unlink()
+        other = self.out / "other"
+        code, _ = self.run_main(f"{self.definitions}/*.json", output_dir=other)
+        self.assertEqual(code, 1)
+        self.assertFalse(other.exists())
+
+    def assert_usage_error(self, argv, name=""):
+        with contextlib.redirect_stderr(io.StringIO()) as err, self.assertRaises(SystemExit) as raised:
+            manifest.main(argv)
+        self.assertEqual(raised.exception.code, 2)
+        self.assertIn(name, err.getvalue())
+
+    def test_empty_values_count_as_missing(self):
+        # An action passes an input left out as an empty string; it must not
+        # turn into the working directory or the file system root.
+        full = {"--definitions": f"{self.definitions}/*.json", "--tag": "v0.2.0", "--dist": str(self.dist), "--output-dir": str(self.out)}
+
+        def argv(options: dict) -> list[str]:
+            return [part for option in options.items() for part in option]
+
+        for emptied in ("--tag", "--dist", "--output-dir"):
+            with self.subTest(emptied=emptied):
+                self.assert_usage_error(argv({**full, emptied: ""}), emptied)
+        for options in ({"--definition": str(self.definitions / "hello.json"), "--output": ""}, {**full, "--output": ""}):
+            with self.subTest(options=options):
+                self.assert_usage_error(argv(options), "--output")
+        self.assertEqual(list(self.out.iterdir()), [])
+
+    def test_the_two_modes_do_not_mix(self):
+        for argv in (
+            ["--definitions", "x.json", "--definition", "y.json", "--output", "o.json"],
+            ["--definitions", "x.json"],
+            ["--definition", "y.json"],
+            [],
+        ):
+            with self.subTest(argv=argv), contextlib.redirect_stderr(io.StringIO()):
+                with self.assertRaises(SystemExit) as raised:
+                    manifest.main(argv)
+                self.assertEqual(raised.exception.code, 2)
+
+
 if __name__ == "__main__":
     unittest.main()

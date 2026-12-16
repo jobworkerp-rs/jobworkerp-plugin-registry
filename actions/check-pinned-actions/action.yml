@@ -1,0 +1,25 @@
+name: jobworkerp registry action pin check
+description: >-
+  Checks that every use of the jobworkerp plugin registry actions in the
+  workflows is pinned to a full commit SHA (a branch, a tag or a short SHA
+  fails) and that the commit is main of the registry or an ancestor of it.
+  Any other mention of the registry on a line that is not a comment fails too.
+  Run it in a job the release job needs. Uses only the Python standard library.
+inputs:
+  workflows:
+    description: The directory of the workflow files.
+    required: false
+    default: .github/workflows
+  github-token:
+    description: Token for the GitHub API (reading public repositories is enough).
+    required: false
+    default: ${{ github.token }}
+runs:
+  using: composite
+  steps:
+    - name: Check the pinned registry actions
+      shell: bash
+      env:
+        WORKFLOWS: ${{ inputs.workflows }}
+        GH_TOKEN: ${{ inputs.github-token }}
+      run: python3 -I "$GITHUB_ACTION_PATH/check_pinned_actions.py" --workflows "$WORKFLOWS"

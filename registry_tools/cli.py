@@ -11,13 +11,8 @@ import json
 import sys
 from pathlib import Path
 
-from registry_tools import candidate, pull_request, registry, rules, verify
-from registry_tools.errors import RegistryToolError
-
-
-def _fail(error: object) -> int:
-    print(f"error: {error}", file=sys.stderr)
-    return 1
+from registry_tools import candidate, jsonio, pull_request, registry, rules, verify
+from registry_tools.errors import RegistryToolError, fail
 
 
 def _add_skip_verify(parser: argparse.ArgumentParser) -> None:
@@ -43,7 +38,7 @@ def _check(head: object, base: object, changed: list[str] | None, *, skip_verify
             verified = len(result.added_versions)
     if errors:
         for error in errors:
-            _fail(error)
+            fail(error)
         return 1
     print(f"ok: {len(head['plugins'])} plugins; verified {verified} added versions")
     return 0
@@ -77,7 +72,7 @@ def verify_pull_request_main(argv: list[str] | None = None) -> int:
     try:
         merged = candidate.build_candidate(Path(args.repo), args.base_ref, args.head_ref)
     except RegistryToolError as error:
-        return _fail(error)
+        return fail(error)
     return _check(merged.index, merged.base_index, merged.changed_files, skip_verify=args.skip_verify)
 
 
@@ -91,19 +86,39 @@ def verify_main(argv: list[str] | None = None) -> int:
     try:
         result = verify.verify_release(args.repo, args.tag, args.id, expected_runner_name=args.runner_name)
     except RegistryToolError as error:
-        return _fail(error)
+        return fail(error)
     json.dump(dataclasses.asdict(result), sys.stdout, indent=2)
     print()
     return 0
 
 
+def _load_details(path: str) -> dict[str, dict]:
+    """--details: {"<id>": {"description": "...", "license": "..."}} for the plugins listed for the first time."""
+    try:
+        details = jsonio.load(path)
+    except (OSError, json.JSONDecodeError) as error:
+        raise registry.RegistryError(f"cannot read the details file: {error}") from None
+    if not isinstance(details, dict) or not all(
+        isinstance(item, dict) and all(isinstance(item.get(k), (str, type(None))) for k in ("description", "license"))
+        for item in details.values()
+    ):
+        raise registry.RegistryError('the details file must map each id to {"description": "...", "license": "..."}')
+    return details
+
+
 def add_main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Verifies a release and adds it to the registry index.")
+    parser = argparse.ArgumentParser(
+        description="Verifies a release and adds it to the registry index, with each of its plugins given."
+    )
     parser.add_argument("repo")
     parser.add_argument("tag")
-    parser.add_argument("id")
-    parser.add_argument("--description", help="required for a new plugin")
-    parser.add_argument("--license", help="SPDX expression; required for a new plugin")
+    parser.add_argument("ids", nargs="+", metavar="id", help="plugin ids; one release may carry several plugins")
+    parser.add_argument("--description", help="with one id: required for a new plugin")
+    parser.add_argument("--license", help="with one id: SPDX expression; required for a new plugin")
+    parser.add_argument(
+        "--details",
+        help='JSON file {"<id>": {"description": "...", "license": "..."}} for new plugins; replaces --description and --license',
+    )
     parser.add_argument("--index", default=registry.INDEX_PATH)
     parser.add_argument(
         "--open-pr",
@@ -112,21 +127,46 @@ def add_main(argv: list[str] | None = None) -> int:
     )
     args = parser.parse_args(argv)
     try:
+        single_flags = args.description is not None or args.license is not None
+        if args.details is not None and single_flags:
+            raise registry.RegistryError("--details replaces --description and --license")
+        if len(args.ids) > 1 and single_flags:
+            raise registry.RegistryError("with several ids, give the descriptions and licenses with --details")
+        if len(set(args.ids)) != len(args.ids):
+            raise registry.RegistryError("an id is given more than once")
+        if args.details is not None:
+            details = _load_details(args.details)
+        else:
+            details = {args.ids[0]: {"description": args.description, "license": args.license}}
+
         index = registry.load(args.index)
-        listed = registry.plugins_of(index).get(args.id)
-        verified = verify.verify_release(
-            args.repo, args.tag, args.id, expected_runner_name=listed["runner_name"] if listed else None
-        )
-        updated = registry.add_entry(index, args.repo, args.id, verified, description=args.description, license=args.license)
+        # Every plugin is verified before the index changes, so one failure adds none.
+        verified = {}
+        for plugin_id in args.ids:
+            listed = registry.plugins_of(index).get(plugin_id)
+            verified[plugin_id] = verify.verify_release(
+                args.repo, args.tag, plugin_id, expected_runner_name=listed["runner_name"] if listed else None
+            )
+        updated = index
+        for plugin_id, release in verified.items():
+            given = details.get(plugin_id, {})
+            updated = registry.add_entry(
+                updated, args.repo, plugin_id, release, description=given.get("description"), license=given.get("license")
+            )
+        version = verified[args.ids[0]].version
+        names = ", ".join(args.ids)
         if args.open_pr:
-            title = f"feat(registry): add {args.id} {verified.version}"
+            branch_name = args.ids[0] if len(args.ids) == 1 else args.repo
             url = pull_request.open_pull_request(
-                args.index, f"add/{args.id}-{verified.version}", title, lambda: registry.dump(updated, args.index)
+                args.index,
+                f"add/{branch_name}-{version}",
+                f"feat(registry): add {names} {version}",
+                lambda: registry.dump(updated, args.index),
             )
             print(url)
         else:
             registry.dump(updated, args.index)
-            print(f"added {args.id} {verified.version} to {args.index}")
+            print(f"added {names} {version} to {args.index}")
     except RegistryToolError as error:
-        return _fail(error)
+        return fail(error)
     return 0

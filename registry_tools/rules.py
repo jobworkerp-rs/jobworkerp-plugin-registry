@@ -21,6 +21,7 @@ MAX_VERSION_LENGTH = 64
 JOBWORKERP_MACOS_DEPLOYMENT_TARGET = (11, 0)
 
 ORGANIZATION = "jobworkerp-rs"
+REGISTRY_REPO_NAME = "jobworkerp-plugin-registry"
 GITHUB = "https://github.com"
 
 ID_RE = re.compile(r"[a-z0-9][a-z0-9._-]{0,63}")
@@ -157,6 +158,18 @@ def repo_name(repository: Any) -> str | None:
 
 def asset_url(repository: str, version: str, asset: str) -> str:
     return f"{repository}/releases/download/v{version}/{asset}"
+
+
+def tag_version(tag: Any) -> str | None:
+    """The version of a release tag (`v` + MAJOR.MINOR.PATCH), or None for any other tag."""
+    if not isinstance(tag, str) or not tag.startswith("v") or parse_semver(tag[1:]) is None:
+        return None
+    return tag[1:]
+
+
+def manifest_name(plugin_id: str) -> str:
+    """The release file holding the manifest of the plugin `plugin_id`."""
+    return f"jobworkerp-plugin.{plugin_id}.json"
 
 
 def variant_key(variant: dict) -> tuple[Any, Any]:
@@ -398,17 +411,26 @@ def index_errors(index: Any) -> list[str]:
     if not isinstance(plugins, list):
         return ["plugins must be a list"]
     errors = []
-    seen: dict[str, dict[str, int]] = {"id": {}, "runner_name": {}}
     for position, plugin in enumerate(plugins):
         errors += [f"plugins[{position}]: {e}" for e in plugin_errors(plugin)]
-        if not isinstance(plugin, dict):
+    return errors + uniqueness_errors(plugins, [f"plugins[{position}]" for position in range(len(plugins))])
+
+
+def uniqueness_errors(entries: list, labels: list[str]) -> list[str]:
+    """`id` and `runner_name` unique among the entries, ignoring case; shared by
+    the index (its plugins) and the manifests of one release. `labels` names
+    each entry in the errors."""
+    errors = []
+    seen: dict[str, dict[str, int]] = {"id": {}, "runner_name": {}}
+    for position, entry in enumerate(entries):
+        if not isinstance(entry, dict):
             continue
         for key, values in seen.items():
-            value = plugin.get(key)
+            value = entry.get(key)
             if isinstance(value, str):
                 folded = value.casefold()
                 if folded in values:
-                    errors.append(f"plugins[{position}]: {key} {value!r} duplicates plugins[{values[folded]}]")
+                    errors.append(f"{labels[position]}: {key} {value!r} duplicates {labels[values[folded]]}")
                 values.setdefault(folded, position)
     return errors
 

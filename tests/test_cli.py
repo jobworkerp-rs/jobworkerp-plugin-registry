@@ -221,5 +221,112 @@ class AddMainTest(unittest.TestCase):
         self.assertIn("error:", stderr)
 
 
+class AddMainSeveralPluginsTest(unittest.TestCase):
+    """One release (one tag) carrying several plugins goes into one change."""
+
+    def setUp(self):
+        self.root = support.temp_root(self)
+        self.index_path = self.root / "index.json"
+        registry.dump(support.index(), self.index_path)
+        self.details = self.root / "details.json"
+        self.details.write_text(
+            json.dumps(
+                {
+                    "hello": {"description": "Says hello", "license": "MIT"},
+                    "bye": {"description": "Says bye", "license": "Apache-2.0"},
+                }
+            )
+        )
+
+    @staticmethod
+    def verified(repo, tag, plugin_id, expected_runner_name=None):
+        runner = {"hello": "HelloPlugin", "bye": "ByePlugin"}[plugin_id]
+        return verify.VerifiedRelease(runner, support.version_entry("0.1.0"))
+
+    def run_add_main(self, argv, verified=None):
+        out, err = io.StringIO(), io.StringIO()
+        with mock.patch.object(verify, "verify_release", side_effect=verified or self.verified) as mocked:
+            with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+                code = cli.add_main(argv)
+        return code, out.getvalue(), err.getvalue(), mocked
+
+    def test_all_plugins_are_added_with_their_details(self):
+        code, stdout, stderr, mocked = self.run_add_main(
+            ["hello-runner", "v0.1.0", "hello", "bye", "--details", str(self.details), "--index", str(self.index_path)]
+        )
+        self.assertEqual(code, 0, stderr)
+        self.assertIn("added hello, bye 0.1.0", stdout)
+        self.assertEqual([c.args[2] for c in mocked.call_args_list], ["hello", "bye"])
+        plugins = {p["id"]: p for p in registry.load(self.index_path)["plugins"]}
+        self.assertEqual(plugins["bye"]["runner_name"], "ByePlugin")
+        self.assertEqual(plugins["bye"]["license"], "Apache-2.0")
+        self.assertEqual(plugins["hello"]["description"], "Says hello")
+
+    def test_one_failed_verification_adds_nothing(self):
+        def verified(repo, tag, plugin_id, expected_runner_name=None):
+            if plugin_id == "bye":
+                raise verify.VerificationError("bye: attestation failed")
+            return self.verified(repo, tag, plugin_id, expected_runner_name)
+
+        before = self.index_path.read_text()
+        code, _, stderr, _ = self.run_add_main(
+            ["hello-runner", "v0.1.0", "hello", "bye", "--details", str(self.details), "--index", str(self.index_path)],
+            verified=verified,
+        )
+        self.assertEqual(code, 1)
+        self.assertIn("attestation failed", stderr)
+        self.assertEqual(self.index_path.read_text(), before)
+
+    def test_single_plugin_flags_are_refused_for_several_plugins(self):
+        code, _, stderr, mocked = self.run_add_main(
+            ["hello-runner", "v0.1.0", "hello", "bye", "--description", "x", "--license", "MIT", "--index", str(self.index_path)]
+        )
+        self.assertEqual(code, 1)
+        self.assertIn("--details", stderr)
+        mocked.assert_not_called()
+
+    def test_details_and_single_plugin_flags_do_not_mix(self):
+        code, _, stderr, _ = self.run_add_main(
+            ["hello-runner", "v0.1.0", "hello", "--details", str(self.details), "--license", "MIT", "--index", str(self.index_path)]
+        )
+        self.assertEqual(code, 1)
+        self.assertIn("--details", stderr)
+
+    def test_malformed_details_are_refused(self):
+        for content in ("[]", '{"hello": "MIT"}', '{"hello": {"license": 1}}', "{"):
+            self.details.write_text(content)
+            with self.subTest(content=content):
+                code, _, stderr, mocked = self.run_add_main(
+                    ["hello-runner", "v0.1.0", "hello", "bye", "--details", str(self.details), "--index", str(self.index_path)]
+                )
+                self.assertEqual(code, 1)
+                self.assertIn("details", stderr)
+                mocked.assert_not_called()
+
+    def test_duplicate_ids_are_refused(self):
+        code, _, stderr, mocked = self.run_add_main(
+            ["hello-runner", "v0.1.0", "hello", "hello", "--details", str(self.details), "--index", str(self.index_path)]
+        )
+        self.assertEqual(code, 1)
+        self.assertIn("more than once", stderr)
+        mocked.assert_not_called()
+
+    def test_one_pull_request_carries_all_plugins(self):
+        def fake_open_pr(index_path, branch, title, write_index):
+            self.assertEqual(branch, "add/hello-runner-0.1.0")
+            self.assertEqual(title, "feat(registry): add hello, bye 0.1.0")
+            write_index()
+            return "https://gitea.example/org/reg/pulls/43"
+
+        with mock.patch.object(cli.pull_request, "open_pull_request", side_effect=fake_open_pr):
+            code, stdout, stderr, _ = self.run_add_main(
+                ["hello-runner", "v0.1.0", "hello", "bye", "--details", str(self.details),
+                 "--index", str(self.index_path), "--open-pr"]
+            )
+        self.assertEqual(code, 0, stderr)
+        self.assertEqual(stdout.strip(), "https://gitea.example/org/reg/pulls/43")
+        self.assertEqual(sorted(p["id"] for p in registry.load(self.index_path)["plugins"]), ["bye", "hello"])
+
+
 if __name__ == "__main__":
     unittest.main()
