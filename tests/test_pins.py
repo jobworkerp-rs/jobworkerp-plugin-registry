@@ -11,6 +11,8 @@ from tests import support
 SHA_A = "a" * 40
 ACTION = "jobworkerp-rs/jobworkerp-plugin-registry/actions/plugin-manifest"
 SHA_B = "B" * 40
+# A double-quoted value continued on the next line, a form the check does not read.
+CONTINUED = '      - uses: "jobworkerp-rs/jobworkerp-plugin-registry/\\\n          actions/plugin-manifest@main"\n'
 WORKFLOW = f"""
 jobs:
   publish:
@@ -48,6 +50,28 @@ class RegistryRefsTest(unittest.TestCase):
                      f"      - uses: |\n          {target}\n", f"      - uses:\n          '{target}'\n"):
             with self.subTest(text=text):
                 self.assertEqual(pins.registry_refs([text]), ["main"])
+
+    def test_comments_and_block_indicators_before_the_value_are_read(self):
+        for head in ("uses: >- # v1", "uses: # v1", "uses: >2-", "uses: |2", "uses: >-2", "uses: |+"):
+            with self.subTest(head=head):
+                self.assertEqual(pins.registry_refs([f"      - {head}\n          {ACTION}@main\n"]), ["main"])
+
+    def test_a_long_run_of_blanks_after_uses_is_read_in_linear_time(self):
+        # Overlapping quantifiers would backtrack over every split of the run;
+        # 20000 blanks then take hours, so a hang here means they overlap again.
+        for blank in (" ", "\t"):
+            with self.subTest(blank=repr(blank)):
+                self.assertEqual(pins.registry_refs([f"      - uses:{blank * 20000}x\n"]), [])
+
+    def test_a_mention_of_the_registry_that_cannot_be_read_fails_closed(self):
+        # A YAML form this check does not parse must not pass as no use at all.
+        for text in (
+            CONTINUED,
+            "      - run: echo jobworkerp-rs/jobworkerp-plugin-registry\n",
+            f"      - uses: {ACTION}@{SHA_A}\n        with: {{ note: Jobworkerp-RS/jobworkerp-plugin-registry }}\n",
+        ):
+            with self.subTest(text=text), self.assertRaisesRegex(pins.PinError, "cannot read"):
+                pins.registry_refs([text])
 
     def test_a_commented_out_line_between_key_and_value_is_skipped(self):
         text = f"      - uses:\n        # {ACTION}@main\n          actions/checkout@v4\n"
@@ -117,6 +141,13 @@ class MainTest(unittest.TestCase):
         code, output = self.run_main()
         self.assertEqual(code, 1)
         self.assertIn("not pinned to a commit SHA: main", output)
+
+    def test_an_unreadable_mention_fails_before_asking_github(self):
+        (self.workflows / "release.yml").write_text(WORKFLOW + CONTINUED)
+        code, output = self.run_main()
+        self.assertEqual(code, 1)
+        self.assertIn("cannot read", output)
+        self.assertEqual(self.fake.requests, [])
 
     def test_a_ref_that_is_not_a_commit_sha_fails_before_asking_github(self):
         for ref in ("main", "deadbeef12", f"{SHA_A}-evil"):

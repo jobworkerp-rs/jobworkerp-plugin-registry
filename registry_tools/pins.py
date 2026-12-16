@@ -22,10 +22,16 @@ REGISTRY = f"{ORGANIZATION}/{REGISTRY_REPO_NAME}"
 REACHABLE = {"ahead", "identical"}
 # The whole ref is read, so that a branch named like a SHA with a suffix is not
 # taken for the SHA. GitHub resolves owner and repository names ignoring case.
-# The value may follow on the next line, plain or as a block scalar (`>-`, `|`).
+# The value may follow on the next line, plain or as a block scalar (`>-`, `|2`,
+# `>-2`), after a comment.
+# No two quantifiers before the value match the same blanks: a failed match
+# would otherwise retry every split of a run of blanks.
 REF_RE = re.compile(
-    rf"uses['\"]?\s*:\s*(?:[|>][-+]?\s+)?['\"]?{re.escape(REGISTRY)}(?:/[^@'\"\s]*)?@([^'\"\s]+)", re.IGNORECASE
+    rf"uses['\"]?\s*:(?:[ \t]*[|>][-+1-9]*)?(?:[ \t]+#[^\n]*)?\s*"
+    rf"['\"]?(?P<registry>{re.escape(REGISTRY)})(?:/[^@'\"\s]*)?@(?P<ref>[^'\"\s]+)",
+    re.IGNORECASE,
 )
+MENTION_RE = re.compile(re.escape(REGISTRY), re.IGNORECASE)
 SHA_RE = re.compile(r"[0-9a-fA-F]{40}")
 WORKFLOW_SUFFIXES = (".yml", ".yaml")
 
@@ -36,11 +42,22 @@ class PinError(RegistryToolError):
 
 def registry_refs(workflows: Iterable[str]) -> list[str]:
     """The refs the workflows use the registry actions at, each once, in order of
-    appearance. Commented-out lines are skipped."""
-    uncommented = (
-        "\n".join(line for line in text.splitlines() if not line.lstrip().startswith("#")) for text in workflows
-    )
-    return list(dict.fromkeys(m.group(1) for text in uncommented for m in REF_RE.finditer(text)))
+    appearance. Commented-out lines are skipped.
+
+    Any other mention of the registry fails: it may be a use written in a YAML
+    form this does not read, which would otherwise pass unchecked."""
+    refs = []
+    for text in workflows:
+        lines = [line for line in text.splitlines() if not line.lstrip().startswith("#")]
+        uncommented = "\n".join(lines)
+        matches = list(REF_RE.finditer(uncommented))
+        read = {m.start("registry") for m in matches}
+        for mention in MENTION_RE.finditer(uncommented):
+            if mention.start() not in read:
+                line = lines[uncommented.count("\n", 0, mention.start())]
+                raise PinError(f"cannot read the use of {REGISTRY} in: {line.strip()}")
+        refs.extend(m.group("ref") for m in matches)
+    return list(dict.fromkeys(refs))
 
 
 def main(argv: list[str] | None = None) -> int:

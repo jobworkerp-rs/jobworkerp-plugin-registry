@@ -56,7 +56,7 @@ The actions in `actions/` use only the Python standard library (Python 3.9 or la
 |---|---|---|
 | `check-plugin-exports` | each build job | Checks that the libraries export both V2 entry points and neither `load_multi_method_plugin` nor `load_plugin`. A shell script using `nm`, so it also runs on runners without Python |
 | `check-plugin-abi` | one build job with cargo and Python, after the dependencies are fetched | Checks the `abi` of every definition against the `jobworkerp-plugin-abi` crate that `Cargo.lock` pins |
-| `check-pinned-actions` | a job the publish job needs | Checks that every use of the registry actions in the workflows is pinned to a full commit SHA, and that the commit is on the registry's `main`. A branch, a tag or a short SHA fails |
+| `check-pinned-actions` | a job the publish job needs | Checks that every use of the registry actions in the workflows is pinned to a full commit SHA, and that the commit is on the registry's `main`. A branch, a tag or a short SHA fails, and so does any other mention of the registry on a line that is not a comment (it may be a use this check cannot read) |
 | `plugin-manifest` | the publish job, before compressing | Writes `jobworkerp-plugin.<id>.json` for every definition from the uncompressed libraries, after checking their architecture, file type and macOS requirement |
 
 ```yaml
