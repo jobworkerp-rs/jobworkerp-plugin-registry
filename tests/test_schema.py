@@ -47,17 +47,22 @@ class SchemaTest(unittest.TestCase):
         self.assertEqual(rules.manifest_errors(manifest), [])
         self.assertTrue(self.accepts(self.manifest, manifest))
 
-    def test_a_cuda_runtime_requirement_passes_both(self):
-        accelerator = {"type": "nvidia_cuda", "min_driver_version": "580", "cuda_runtime": "13"}
-        plugin = support.plugin()
-        plugin["versions"][0]["variants"][0]["accelerator"] = accelerator
-        value = support.index(plugin)
-        self.assertEqual(rules.index_errors(value), [])
-        self.assertTrue(self.accepts(self.registry, value))
-        manifest = support.manifest()
-        manifest["variants"][0]["accelerator"] = accelerator
-        self.assertEqual(rules.manifest_errors(manifest), [])
-        self.assertTrue(self.accepts(self.manifest, manifest))
+    def test_requirements_pass_both(self):
+        cases = (
+            ("accelerator", {"type": "nvidia_cuda", "min_driver_version": "580", "cuda_runtime": "13"}),
+            ("requires", {"x86_64_level": "v3"}),
+        )
+        for key, requirement in cases:
+            with self.subTest(key=key, requirement=requirement):
+                plugin = support.plugin()
+                plugin["versions"][0]["variants"][0][key] = requirement
+                value = support.index(plugin)
+                self.assertEqual(rules.index_errors(value), [])
+                self.assertTrue(self.accepts(self.registry, value))
+                manifest = support.manifest()
+                manifest["variants"][0][key] = requirement
+                self.assertEqual(rules.manifest_errors(manifest), [])
+                self.assertTrue(self.accepts(self.manifest, manifest))
 
     def test_shape_errors_are_refused_by_both(self):
         cases = [
@@ -69,6 +74,9 @@ class SchemaTest(unittest.TestCase):
             lambda p: p["versions"][0]["variants"][0].update(accelerator={"type": "nvidia_cuda", "cuda_runtime": "13.0"}),
             lambda p: p["versions"][0]["variants"][0].update(accelerator={"type": "nvidia_cuda", "cuda_runtime": 13}),
             lambda p: p["versions"][0]["variants"][0].update(requires={"min_glibc": "2.35"}),
+            lambda p: p["versions"][0]["variants"][0].update(requires={"x86_64_level": "v1"}),
+            lambda p: p["versions"][0]["variants"][0].update(requires={"x86_64_level": "v5"}),
+            lambda p: p["versions"][0]["variants"][0].update(requires={"x86_64_level": 3}),
             lambda p: p["versions"][0].update(yanked=""),
         ]
         for change in cases:

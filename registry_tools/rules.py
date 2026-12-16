@@ -80,7 +80,11 @@ BUILTIN_RUNNER_NAMES = frozenset(
 
 ACCELERATOR_KEYS = {"type", "min_compute_capability", "min_driver_version", "cuda_runtime"}
 ACCELERATOR_TYPES = {"nvidia_cuda"}
-REQUIRES_KEYS = {"min_macos"}
+REQUIRES_KEYS = {"min_macos", "x86_64_level"}
+# x86-64 psABI microarchitecture levels a variant may require; v1 is the baseline
+# every x86-64 CPU meets, so it is not a requirement.
+X86_64_LEVELS = ("v2", "v3", "v4")
+X86_64_LEVEL_TARGET = "x86_64-unknown-linux-gnu"
 COMPRESSIONS = {"xz"}
 
 # Key order of a variant as written to the index and the manifest; the index
@@ -258,6 +262,8 @@ def requires_errors(requires: Any) -> list[str]:
         errors.append(f"requires has unknown keys: {sorted(unknown)}")
     if "min_macos" in requires and not matches(DOTTED_VERSION_RE, requires["min_macos"]):
         errors.append("requires.min_macos must be dotted numbers")
+    if "x86_64_level" in requires and requires["x86_64_level"] not in X86_64_LEVELS:
+        errors.append(f"requires.x86_64_level must be one of {list(X86_64_LEVELS)}")
     return errors
 
 
@@ -281,7 +287,11 @@ def requirement_errors(variant: dict) -> list[str]:
     if "accelerator" in variant:
         errors += accelerator_errors(variant["accelerator"])
     if "requires" in variant:
-        errors += requires_errors(variant["requires"])
+        requires = variant["requires"]
+        errors += requires_errors(requires)
+        # The level names an x86-64 instruction set; on another target it means nothing.
+        if isinstance(requires, dict) and "x86_64_level" in requires and variant.get("target") != X86_64_LEVEL_TARGET:
+            errors.append(f"requires.x86_64_level is only for {X86_64_LEVEL_TARGET}")
     return errors
 
 

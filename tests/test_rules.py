@@ -112,17 +112,36 @@ class IndexRulesTest(unittest.TestCase):
                 plugin = support.plugin(versions=[support.version_entry(variants=[support.variant(accelerator=accelerator(bad))])])
                 self.assert_refused(support.index(plugin), "cuda_runtime must be")
 
+    def test_x86_64_level_is_v2_to_v4_on_x86_64_linux(self):
+        for good in ("v2", "v3", "v4"):
+            with self.subTest(good=good):
+                plugin = support.plugin(versions=[support.version_entry(variants=[support.variant(requires={"x86_64_level": good})])])
+                self.assertEqual(rules.index_errors(support.index(plugin)), [])
+        # v1 is the baseline every x86-64 CPU meets, so declaring it is refused rather than ignored.
+        for bad in ("v1", "v5", "V3", "3", 3, "", None, True):
+            with self.subTest(bad=bad):
+                plugin = support.plugin(versions=[support.version_entry(variants=[support.variant(requires={"x86_64_level": bad})])])
+                self.assert_refused(support.index(plugin), "x86_64_level must be one of")
+
+    def test_x86_64_level_is_refused_on_other_targets(self):
+        aarch64 = support.variant(
+            target="aarch64-unknown-linux-gnu",
+            asset="hello_runner-aarch64-linux.so.xz",
+            url=f"{support.REPOSITORY}/releases/download/v0.1.0/hello_runner-aarch64-linux.so.xz",
+            requires={"x86_64_level": "v3"},
+        )
+        darwin = support.darwin_variant(requires={"min_macos": "14.0", "x86_64_level": "v3"})
+        for variant in (aarch64, darwin):
+            with self.subTest(target=variant["target"]):
+                plugin = support.plugin(versions=[support.version_entry(variants=[variant])])
+                self.assert_refused(support.index(plugin), "x86_64_level is only for x86_64-unknown-linux-gnu")
+
     def test_a_size_given_as_true_is_refused(self):
         plugin = support.plugin(versions=[support.version_entry(variants=[support.variant(size=True)])])
         self.assert_refused(support.index(plugin), "size must be between")
 
     def test_variant_names_are_unique_per_target(self):
-        darwin = support.variant(
-            target="aarch64-apple-darwin",
-            file_name="libhello_runner.dylib",
-            asset="hello_runner-aarch64-darwin.dylib.xz",
-            url=f"{support.REPOSITORY}/releases/download/v0.1.0/hello_runner-aarch64-darwin.dylib.xz",
-        )
+        darwin = support.darwin_variant()
         same_name_other_target = support.version_entry(variants=[support.variant(), darwin])
         self.assertEqual(rules.index_errors(support.index(support.plugin(versions=[same_name_other_target]))), [])
         duplicate = support.version_entry(variants=[support.variant(), support.variant()])

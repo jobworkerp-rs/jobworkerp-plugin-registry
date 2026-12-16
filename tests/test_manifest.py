@@ -97,6 +97,12 @@ class BuildManifestTest(unittest.TestCase):
         result = manifest.build_manifest(self.definition(requires={}))
         self.assertNotIn("requires", result["variants"][0])
 
+    def test_an_x86_64_level_is_copied_and_checked(self):
+        result = manifest.build_manifest(self.definition(requires={"x86_64_level": "v3"}))
+        self.assertEqual(result["variants"][0]["requires"], {"x86_64_level": "v3"})
+        with self.assertRaisesRegex(manifest.ManifestError, "x86_64_level"):
+            manifest.build_manifest(self.definition(requires={"x86_64_level": "v1"}))
+
     def test_unknown_definition_keys_are_refused(self):
         with self.assertRaisesRegex(manifest.ManifestError, "unknown"):
             manifest.build_manifest(self.definition(sha256="a" * 64))

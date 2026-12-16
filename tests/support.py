@@ -80,6 +80,18 @@ def variant(version: str = "0.1.0", **overrides) -> dict:
     return value
 
 
+def darwin_variant(version: str = "0.1.0", **overrides) -> dict:
+    asset = "hello_runner-aarch64-darwin.dylib.xz"
+    return variant(
+        version,
+        target="aarch64-apple-darwin",
+        file_name="libhello_runner.dylib",
+        asset=asset,
+        url=rules.asset_url(REPOSITORY, version, asset),
+        **overrides,
+    )
+
+
 def version_entry(version: str = "0.1.0", variants: list | None = None, **overrides) -> dict:
     value = {
         "version": version,

@@ -8,6 +8,7 @@ A plugin can be listed when its releases follow this document. The format of the
 - Build for jobworkerp's release targets: `x86_64-unknown-linux-gnu`, `aarch64-unknown-linux-gnu`, `aarch64-apple-darwin`.
   - Linux: glibc 2.39 or older, glibcxx 3.4.33 or older.
   - macOS: when the deployment target is above 11.0, declare it in `requires.min_macos`.
+  - x86_64 Linux: when built for a higher microarchitecture level (`-Ctarget-cpu=x86-64-v3` and the like), declare it in `requires.x86_64_level`. The conductor installs the variant only on hosts whose CPU reaches that level; without the declaration a host without the instructions crashes the worker process with SIGILL.
   - The library is a 64-bit ELF `ET_DYN`, or a single-architecture Mach-O `MH_DYLIB` (not universal).
 - Check the entry points, glibc, glibcxx and the macOS deployment target in the build job, for example with `sutr-app/portable-binary-release/verify-binary` and the `check-plugin-exports` action below.
 
