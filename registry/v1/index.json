@@ -118,6 +118,226 @@
           ]
         }
       ]
+    },
+    {
+      "id": "web-page-browser",
+      "runner_name": "WebPageBrowser",
+      "description": "Web page browser: fetches web pages over HTTP or through WebDriver, extracts their content and takes screenshots (WebDriver only)",
+      "repository": "https://github.com/jobworkerp-rs/web-fetch-runner",
+      "license": "MIT",
+      "versions": [
+        {
+          "version": "0.1.1",
+          "abi": {
+            "major": 1,
+            "minor": 1
+          },
+          "yanked": null,
+          "variants": [
+            {
+              "name": "cpu",
+              "target": "x86_64-unknown-linux-gnu",
+              "asset": "browse_page-x86_64-linux.so.xz",
+              "url": "https://github.com/jobworkerp-rs/web-fetch-runner/releases/download/v0.1.1/browse_page-x86_64-linux.so.xz",
+              "compression": "xz",
+              "sha256": "603f28f5e26f3c67e36396966239335070e436c482abcd18b707e03f159d7fa2",
+              "size": 4259680,
+              "file_name": "libbrowse_page.so",
+              "uncompressed_sha256": "29fd0bff9251acbb74d3da11189b880f8fce7d421bca3ea6b30a92bdf501cd70",
+              "uncompressed_size": 19759736
+            },
+            {
+              "name": "cpu",
+              "target": "aarch64-unknown-linux-gnu",
+              "asset": "browse_page-aarch64-linux.so.xz",
+              "url": "https://github.com/jobworkerp-rs/web-fetch-runner/releases/download/v0.1.1/browse_page-aarch64-linux.so.xz",
+              "compression": "xz",
+              "sha256": "b50f30be5459ed6582c3c4699958d2ca889e68713b758e914ebc6155156a639b",
+              "size": 3914076,
+              "file_name": "libbrowse_page.so",
+              "uncompressed_sha256": "32175a439705543322bb3163965da2a59b9825b9a08579499087246bbaf61500",
+              "uncompressed_size": 18338080
+            },
+            {
+              "name": "cpu",
+              "target": "aarch64-apple-darwin",
+              "asset": "browse_page-aarch64-darwin.dylib.xz",
+              "url": "https://github.com/jobworkerp-rs/web-fetch-runner/releases/download/v0.1.1/browse_page-aarch64-darwin.dylib.xz",
+              "compression": "xz",
+              "sha256": "e58c0676bb12d06bc0ef454d2e1e07ea11b7058c7c41b712f731aa91a6eaef74",
+              "size": 3543480,
+              "file_name": "libbrowse_page.dylib",
+              "uncompressed_sha256": "695029dcb6e89959050004c3a449689e9d7d6c813e5974836e3d67ed8acd7603",
+              "uncompressed_size": 15045904
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "web-page-content-extractor",
+      "runner_name": "WebPageContentExtractor",
+      "description": "Web page content extractor: extracts structured content from web pages with CSS or XPath selectors",
+      "repository": "https://github.com/jobworkerp-rs/web-fetch-runner",
+      "license": "MIT",
+      "versions": [
+        {
+          "version": "0.1.1",
+          "abi": {
+            "major": 1,
+            "minor": 1
+          },
+          "yanked": null,
+          "variants": [
+            {
+              "name": "cpu",
+              "target": "x86_64-unknown-linux-gnu",
+              "asset": "extract_content-x86_64-linux.so.xz",
+              "url": "https://github.com/jobworkerp-rs/web-fetch-runner/releases/download/v0.1.1/extract_content-x86_64-linux.so.xz",
+              "compression": "xz",
+              "sha256": "4f2b5a04f599abc082bf96bcf65c11d2bcfe8622fd85db77c14b6a3aa9beff8e",
+              "size": 4342664,
+              "file_name": "libextract_content.so",
+              "uncompressed_sha256": "56d2eea5c5d1aa5ca1b2a70a1a02110cf03b0f819f98857ce9dc2ff3bdb745e8",
+              "uncompressed_size": 20206720
+            },
+            {
+              "name": "cpu",
+              "target": "aarch64-unknown-linux-gnu",
+              "asset": "extract_content-aarch64-linux.so.xz",
+              "url": "https://github.com/jobworkerp-rs/web-fetch-runner/releases/download/v0.1.1/extract_content-aarch64-linux.so.xz",
+              "compression": "xz",
+              "sha256": "f85736246c4244c057ccc1ac4fc21309950a69010f9e2934e63efc90a0d6d32b",
+              "size": 3987616,
+              "file_name": "libextract_content.so",
+              "uncompressed_sha256": "04a6082d79d4fe5acf8e713152a87096264bb9d3d64b4c85861073a78b129ae0",
+              "uncompressed_size": 18738248
+            },
+            {
+              "name": "cpu",
+              "target": "aarch64-apple-darwin",
+              "asset": "extract_content-aarch64-darwin.dylib.xz",
+              "url": "https://github.com/jobworkerp-rs/web-fetch-runner/releases/download/v0.1.1/extract_content-aarch64-darwin.dylib.xz",
+              "compression": "xz",
+              "sha256": "85245ea2bbb413a71b91273c1e0db7be6df8ed5e45752bee9c6b67e5d97b58d4",
+              "size": 3613404,
+              "file_name": "libextract_content.dylib",
+              "uncompressed_sha256": "cf107dd3c85b9e284f3afa3579b1f8499800d848e89c7a5da6217b1055c306ad",
+              "uncompressed_size": 15422880
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "web-listing-page-extractor",
+      "runner_name": "WebListingPageExtractor",
+      "description": "Web listing page extractor: extracts items from listing pages and follows their pagination",
+      "repository": "https://github.com/jobworkerp-rs/web-fetch-runner",
+      "license": "MIT",
+      "versions": [
+        {
+          "version": "0.1.1",
+          "abi": {
+            "major": 1,
+            "minor": 1
+          },
+          "yanked": null,
+          "variants": [
+            {
+              "name": "cpu",
+              "target": "x86_64-unknown-linux-gnu",
+              "asset": "listing_page_extractor-x86_64-linux.so.xz",
+              "url": "https://github.com/jobworkerp-rs/web-fetch-runner/releases/download/v0.1.1/listing_page_extractor-x86_64-linux.so.xz",
+              "compression": "xz",
+              "sha256": "2ca8ec159326338e9bbc6d0ff9da7440fc51f2256e13bcc5d64f4f8831412734",
+              "size": 3798284,
+              "file_name": "liblisting_page_extractor.so",
+              "uncompressed_sha256": "1676b1104446a9d03e5568866240b4cddec1030363e2be831e91beeceeed8b3d",
+              "uncompressed_size": 17414328
+            },
+            {
+              "name": "cpu",
+              "target": "aarch64-unknown-linux-gnu",
+              "asset": "listing_page_extractor-aarch64-linux.so.xz",
+              "url": "https://github.com/jobworkerp-rs/web-fetch-runner/releases/download/v0.1.1/listing_page_extractor-aarch64-linux.so.xz",
+              "compression": "xz",
+              "sha256": "0719de189858dbf3b10eccf9137db274e4003d45f59a268f3b0c4bc735096484",
+              "size": 3463008,
+              "file_name": "liblisting_page_extractor.so",
+              "uncompressed_sha256": "99fd1f622658fbe143d08f55abff8c704951fcec1ef9dbe9f88ea557fe505817",
+              "uncompressed_size": 15798888
+            },
+            {
+              "name": "cpu",
+              "target": "aarch64-apple-darwin",
+              "asset": "listing_page_extractor-aarch64-darwin.dylib.xz",
+              "url": "https://github.com/jobworkerp-rs/web-fetch-runner/releases/download/v0.1.1/listing_page_extractor-aarch64-darwin.dylib.xz",
+              "compression": "xz",
+              "sha256": "e3682fa8b3f195535dab02e3b4c901fb1a4c9e7e59768f67178575a7da20a3fe",
+              "size": 3146384,
+              "file_name": "liblisting_page_extractor.dylib",
+              "uncompressed_sha256": "18a647298ce29009df045b629b8ad3f1b5f7583ddb257a034acc53b4428dde29",
+              "uncompressed_size": 13147984
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "rss-feed-fetcher",
+      "runner_name": "RssFeedFetcher",
+      "description": "RSS feed fetcher: fetches and parses RSS, Atom and JSON Feed documents",
+      "repository": "https://github.com/jobworkerp-rs/web-fetch-runner",
+      "license": "MIT",
+      "versions": [
+        {
+          "version": "0.1.1",
+          "abi": {
+            "major": 1,
+            "minor": 1
+          },
+          "yanked": null,
+          "variants": [
+            {
+              "name": "cpu",
+              "target": "x86_64-unknown-linux-gnu",
+              "asset": "rss_feed_checker-x86_64-linux.so.xz",
+              "url": "https://github.com/jobworkerp-rs/web-fetch-runner/releases/download/v0.1.1/rss_feed_checker-x86_64-linux.so.xz",
+              "compression": "xz",
+              "sha256": "76fa5403a5c46a62ce2303578039c2eeced0cc42bce8a9c7304dd88337dcd615",
+              "size": 3026812,
+              "file_name": "librss_feed_checker.so",
+              "uncompressed_sha256": "eac6d68fb686d19a45fe14a054e8bc1d00e6858ec30125018a84bb6fda838e74",
+              "uncompressed_size": 12791192
+            },
+            {
+              "name": "cpu",
+              "target": "aarch64-unknown-linux-gnu",
+              "asset": "rss_feed_checker-aarch64-linux.so.xz",
+              "url": "https://github.com/jobworkerp-rs/web-fetch-runner/releases/download/v0.1.1/rss_feed_checker-aarch64-linux.so.xz",
+              "compression": "xz",
+              "sha256": "a63b3bb294a8780f120ea8ed782b0b56a07d74e7b205e1a320d6b434f66ea98d",
+              "size": 2749432,
+              "file_name": "librss_feed_checker.so",
+              "uncompressed_sha256": "24b0e13828e88a359636d272c35810ecab502cdd40d34da0de6cbc73935a0d8c",
+              "uncompressed_size": 11266648
+            },
+            {
+              "name": "cpu",
+              "target": "aarch64-apple-darwin",
+              "asset": "rss_feed_checker-aarch64-darwin.dylib.xz",
+              "url": "https://github.com/jobworkerp-rs/web-fetch-runner/releases/download/v0.1.1/rss_feed_checker-aarch64-darwin.dylib.xz",
+              "compression": "xz",
+              "sha256": "eb293a34e3468c89f3fc0d27131d44fe9c937eeb09c37297b52e0e1f178a0f0c",
+              "size": 2542608,
+              "file_name": "librss_feed_checker.dylib",
+              "uncompressed_sha256": "44860d448d1ac28ed7d1b537ad8c8d8852a65392b42aea3de989e1814325bb2a",
+              "uncompressed_size": 9685008
+            }
+          ]
+        }
+      ]
     }
   ]
 }
