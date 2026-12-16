@@ -56,6 +56,23 @@ class RegistryRefsTest(unittest.TestCase):
             with self.subTest(head=head):
                 self.assertEqual(pins.registry_refs([f"      - {head}\n          {ACTION}@main\n"]), ["main"])
 
+    def test_a_value_that_does_not_end_after_the_ref_fails_closed(self):
+        # Git allows quotes in a branch name, so a SHA followed by one is a branch.
+        for value in (
+            f"{ACTION}@{SHA_A}'evil",
+            f'{ACTION}@{SHA_A}"evil',
+            f"'{ACTION}@{SHA_A}''evil'",
+            f"'{ACTION}@{SHA_A}'evil",
+            f"'{ACTION}@{SHA_A}\"",
+            f'"{ACTION}@{SHA_A}\\u0041"',
+        ):
+            with self.subTest(value=value), self.assertRaisesRegex(pins.PinError, "cannot read"):
+                pins.registry_refs([f"      - uses: {value}\n"])
+
+    def test_a_ref_may_end_the_text_or_precede_a_comment(self):
+        self.assertEqual(pins.registry_refs([f"- uses: {ACTION}@{SHA_A}"]), [SHA_A])
+        self.assertEqual(pins.registry_refs([f"- uses: '{ACTION}@{SHA_A}'\t# v1\n"]), [SHA_A])
+
     def test_a_long_run_of_blanks_after_uses_is_read_in_linear_time(self):
         # Overlapping quantifiers would backtrack over every split of the run;
         # 20000 blanks then take hours, so a hang here means they overlap again.

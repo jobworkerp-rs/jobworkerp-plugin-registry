@@ -20,15 +20,19 @@ from registry_tools.rules import ORGANIZATION, REGISTRY_REPO_NAME
 
 REGISTRY = f"{ORGANIZATION}/{REGISTRY_REPO_NAME}"
 REACHABLE = {"ahead", "identical"}
-# The whole ref is read, so that a branch named like a SHA with a suffix is not
-# taken for the SHA. GitHub resolves owner and repository names ignoring case.
+# The value is read up to its end, closed by the quote it opened with, so a
+# branch named like a SHA with a suffix (Git allows quotes in branch names) is
+# not taken for the SHA; it fails as an unread mention. A backslash is not read
+# as part of a ref, since YAML escapes in a quoted value change the decoded ref.
+# GitHub resolves owner and repository names ignoring case.
 # The value may follow on the next line, plain or as a block scalar (`>-`, `|2`,
 # `>-2`), after a comment.
 # No two quantifiers before the value match the same blanks: a failed match
 # would otherwise retry every split of a run of blanks.
 REF_RE = re.compile(
     rf"uses['\"]?\s*:(?:[ \t]*[|>][-+1-9]*)?(?:[ \t]+#[^\n]*)?\s*"
-    rf"['\"]?(?P<registry>{re.escape(REGISTRY)})(?:/[^@'\"\s]*)?@(?P<ref>[^'\"\s]+)",
+    rf"(?P<quote>['\"]?)(?P<registry>{re.escape(REGISTRY)})(?:/[^@'\"\s]*)?"
+    rf"@(?P<ref>[^'\"\s\\]+)(?P=quote)(?=\s|$)",
     re.IGNORECASE,
 )
 MENTION_RE = re.compile(re.escape(REGISTRY), re.IGNORECASE)
