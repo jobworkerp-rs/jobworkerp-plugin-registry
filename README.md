@@ -12,7 +12,7 @@ The official registry of [jobworkerp](https://github.com/jobworkerp-rs/jobworker
 | `schema/` | JSON Schemas of the index and the plugin manifest |
 | `docs/registry-format.md` | Format and rules of the index and the manifest, and how releases are verified |
 | `docs/plugin-release.md` | What a plugin release needs in order to be listed |
-| `actions/plugin-manifest/` | A composite action that writes the plugin manifest in a release job |
+| `actions/` | Composite actions for plugin release jobs: the manifest, and checks of the entry points, the ABI version and the pinned actions |
 | `scripts/` | `verify-pull-request` and `check-registry` (CI), `verify-release`, `add-release` |
 
 The conductor reads `https://raw.githubusercontent.com/jobworkerp-rs/jobworkerp-plugin-registry/main/registry/v1/index.json` by default.

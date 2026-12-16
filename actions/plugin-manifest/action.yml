@@ -4,18 +4,53 @@ description: >-
   libraries, after checking their architecture, file type and macOS requirement.
   Uses only the Python standard library.
 inputs:
+  definitions:
+    description: >-
+      Definition files a plugin repository keeps, one per plugin, without
+      version and library paths: paths or glob patterns separated by whitespace
+      or newlines (for example plugin-variants/*.json). Needs tag, dist and
+      output-dir. See docs/plugin-release.md.
+    required: false
+    default: ''
+  tag:
+    description: With definitions, the release tag (vMAJOR.MINOR.PATCH); the manifests get its version.
+    required: false
+    default: ''
+  dist:
+    description: With definitions, the directory of the uncompressed libraries, each named as its asset without .xz.
+    required: false
+    default: ''
+  output-dir:
+    description: With definitions, where to write the manifests, outside the directory that gets compressed.
+    required: false
+    default: ''
   definition:
-    description: Path of the variant definition JSON (see docs/plugin-release.md).
-    required: true
+    description: One complete definition JSON, version and library paths included (instead of definitions).
+    required: false
+    default: ''
   output:
-    description: Where to write the manifest, outside the directory that gets compressed.
-    required: true
+    description: With definition, where to write the manifest, outside the directory that gets compressed.
+    required: false
+    default: ''
 runs:
   using: composite
   steps:
-    - name: Write the plugin manifest
+    - name: Write the plugin manifests
       shell: bash
       env:
+        DEFINITIONS: ${{ inputs.definitions }}
+        TAG: ${{ inputs.tag }}
+        DIST: ${{ inputs.dist }}
+        OUTPUT_DIR: ${{ inputs.output-dir }}
         DEFINITION: ${{ inputs.definition }}
         OUTPUT: ${{ inputs.output }}
-      run: python3 -I "$GITHUB_ACTION_PATH/plugin_manifest.py" --definition "$DEFINITION" --output "$OUTPUT"
+      run: |
+        set -euo pipefail
+        script="$GITHUB_ACTION_PATH/plugin_manifest.py"
+        # The patterns are passed as one quoted value and expanded by the
+        # script, so that the shell neither splits nor globs them.
+        if [ -n "${DEFINITIONS}" ]; then
+          python3 -I "$script" --definitions "$DEFINITIONS" --tag "$TAG" --dist "$DIST" --output-dir "$OUTPUT_DIR"
+        else
+          python3 -I "$script" --definition "$DEFINITION" --output "$OUTPUT"
+        fi

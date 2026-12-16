@@ -21,6 +21,7 @@ MAX_VERSION_LENGTH = 64
 JOBWORKERP_MACOS_DEPLOYMENT_TARGET = (11, 0)
 
 ORGANIZATION = "jobworkerp-rs"
+REGISTRY_REPO_NAME = "jobworkerp-plugin-registry"
 GITHUB = "https://github.com"
 
 ID_RE = re.compile(r"[a-z0-9][a-z0-9._-]{0,63}")
@@ -157,6 +158,18 @@ def repo_name(repository: Any) -> str | None:
 
 def asset_url(repository: str, version: str, asset: str) -> str:
     return f"{repository}/releases/download/v{version}/{asset}"
+
+
+def tag_version(tag: Any) -> str | None:
+    """The version of a release tag (`v` + MAJOR.MINOR.PATCH), or None for any other tag."""
+    if not isinstance(tag, str) or not tag.startswith("v") or parse_semver(tag[1:]) is None:
+        return None
+    return tag[1:]
+
+
+def manifest_name(plugin_id: str) -> str:
+    """The release file holding the manifest of the plugin `plugin_id`."""
+    return f"jobworkerp-plugin.{plugin_id}.json"
 
 
 def variant_key(variant: dict) -> tuple[Any, Any]:

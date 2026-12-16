@@ -1,0 +1,99 @@
+import contextlib
+import io
+import os
+import unittest
+from unittest import mock
+
+from registry_tools import pins
+from registry_tools.github import GitHubError
+from tests import support
+
+SHA_A = "a" * 40
+SHA_B = "B" * 40
+WORKFLOW = f"""
+jobs:
+  publish:
+    steps:
+      - uses: jobworkerp-rs/jobworkerp-plugin-registry/actions/plugin-manifest@{SHA_A}
+      - name: quoted
+        uses: 'jobworkerp-rs/jobworkerp-plugin-registry/actions/check-plugin-abi@{SHA_A}'
+      - uses: "jobworkerp-rs/jobworkerp-plugin-registry/actions/check-plugin-exports@{SHA_B}" # v1
+      - uses: actions/checkout@{"c" * 40}
+      - uses: jobworkerp-rs/jobworkerp-plugin-registry/actions/plugin-manifest@main
+"""
+
+
+def compare_path(sha: str) -> str:
+    return f"jobworkerp-rs/jobworkerp-plugin-registry/compare/{sha}...main"
+
+
+class PinnedShasTest(unittest.TestCase):
+    def test_pins_of_the_registry_actions_are_found_once_each(self):
+        self.assertEqual(pins.pinned_shas([WORKFLOW]), [SHA_A, SHA_B.lower()])
+
+    def test_other_actions_and_branch_refs_are_not_pins(self):
+        self.assertEqual(pins.pinned_shas(["uses: actions/checkout@" + "c" * 40]), [])
+        self.assertEqual(pins.pinned_shas(["uses: jobworkerp-rs/jobworkerp-plugin-registry/actions/x@main"]), [])
+
+
+class CompareStatusTest(unittest.TestCase):
+    def test_the_status_is_read_and_the_token_is_sent(self):
+        fake, github = support.fake_github(self)
+        github.token = "secret"
+        fake.comparisons[compare_path(SHA_A)] = "ahead"
+        self.assertEqual(github.compare_status("jobworkerp-plugin-registry", SHA_A, "main"), "ahead")
+        self.assertEqual(fake.requests[-1], (f"/repos/{compare_path(SHA_A)}?per_page=1", "Bearer secret"))
+
+    def test_an_unknown_commit_is_an_error(self):
+        _, github = support.fake_github(self)
+        with self.assertRaisesRegex(GitHubError, "HTTP 404"):
+            github.compare_status("jobworkerp-plugin-registry", SHA_A, "main")
+
+
+class MainTest(unittest.TestCase):
+    def setUp(self):
+        self.root = support.temp_root(self)
+        self.workflows = self.root / ".github" / "workflows"
+        self.workflows.mkdir(parents=True)
+        self.fake, _ = support.fake_github(self)
+        patched = mock.patch.dict(os.environ, {"REGISTRY_GITHUB_API": self.fake.base, "GH_TOKEN": ""})
+        patched.start()
+        self.addCleanup(patched.stop)
+
+    def run_main(self):
+        out, err = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            code = pins.main(["--workflows", str(self.workflows)])
+        return code, out.getvalue() + err.getvalue()
+
+    def test_pins_reachable_from_main_pass(self):
+        (self.workflows / "release.yml").write_text(WORKFLOW)
+        self.fake.comparisons[compare_path(SHA_A)] = "ahead"
+        self.fake.comparisons[compare_path(SHA_B.lower())] = "identical"
+        code, output = self.run_main()
+        self.assertEqual(code, 0, output)
+
+    def test_a_pin_off_main_fails(self):
+        (self.workflows / "release.yaml").write_text(WORKFLOW)
+        self.fake.comparisons[compare_path(SHA_A)] = "ahead"
+        self.fake.comparisons[compare_path(SHA_B.lower())] = "diverged"
+        code, output = self.run_main()
+        self.assertEqual(code, 1)
+        self.assertIn(SHA_B.lower(), output)
+
+    def test_an_unknown_pin_fails(self):
+        (self.workflows / "release.yml").write_text(WORKFLOW)
+        self.fake.comparisons[compare_path(SHA_A)] = "ahead"
+        code, output = self.run_main()
+        self.assertEqual(code, 1)
+        self.assertIn("HTTP 404", output)
+
+    def test_no_pin_at_all_fails(self):
+        (self.workflows / "release.yml").write_text("jobs: {}\n")
+        code, output = self.run_main()
+        self.assertEqual(code, 1)
+        self.assertIn("no pinned use", output)
+
+
+if __name__ == "__main__":
+    unittest.main()

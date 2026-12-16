@@ -12,7 +12,7 @@
 | `schema/` | 一覧とプラグインの manifest の JSON Schema |
 | `docs/registry-format.md` | 一覧と manifest の形と規則、リリースの確かめ方（英語） |
 | `docs/plugin-release.md` | 一覧に載せるためにプラグインのリリースが満たすこと（英語） |
-| `actions/plugin-manifest/` | リリースの job で manifest を書く composite action |
+| `actions/` | プラグインのリリースの job で使う composite action（manifest の作成、入口・ABI の版・pin した action の確認） |
 | `scripts/` | `verify-pull-request` と `check-registry`（CI）、`verify-release`、`add-release` |
 
 conductor は、既定で `https://raw.githubusercontent.com/jobworkerp-rs/jobworkerp-plugin-registry/main/registry/v1/index.json` を読みます。

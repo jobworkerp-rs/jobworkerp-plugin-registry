@@ -37,10 +37,6 @@ class VerifiedRelease:
         return self.entry["version"]
 
 
-def manifest_name(plugin_id: str) -> str:
-    return f"jobworkerp-plugin.{plugin_id}.json"
-
-
 def parse_sums(text: str) -> dict[str, str]:
     sums = {}
     for line in text.splitlines():
@@ -80,7 +76,8 @@ def verify_release(
     expected_runner_name: str | None = None,
 ) -> VerifiedRelease:
     """Verifies the release and returns the index entry of its version, or raises VerificationError."""
-    if not tag.startswith("v") or rules.parse_semver(tag[1:]) is None:
+    version = rules.tag_version(tag)
+    if version is None:
         raise VerificationError(f"tag {tag!r} must be v followed by MAJOR.MINOR.PATCH")
     try:
         # Downloads are removed on return; a library may be up to 1 GiB.
@@ -88,7 +85,7 @@ def verify_release(
             release = _Release(
                 repo=repo,
                 tag=tag,
-                version=tag[1:],
+                version=version,
                 repository=rules.repository_url(repo),
                 github=github or github_module.GitHub(),
                 attest=attest or github_module.verify_attestation,
@@ -125,7 +122,7 @@ def _verify(release: _Release, plugin_id: str, expected_runner_name: str | None)
 
 
 def _load_manifest(release: _Release, plugin_id: str, expected_runner_name: str | None) -> tuple[dict, dict[str, str]]:
-    manifest_file = manifest_name(plugin_id)
+    manifest_file = rules.manifest_name(plugin_id)
     for required in (manifest_file, "SHA256SUMS"):
         if required not in release.names:
             raise VerificationError(f"release {release.tag} has no {required}")

@@ -5,5 +5,14 @@ traceback instead of passing as "verification failed".
 """
 
 
+import sys
+
+
 class RegistryToolError(Exception):
     pass
+
+
+def fail(error: object) -> int:
+    """Prints `error` for a command line entry point and returns its exit code."""
+    print(f"error: {error}", file=sys.stderr)
+    return 1

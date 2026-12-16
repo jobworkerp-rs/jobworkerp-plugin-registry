@@ -1,0 +1,22 @@
+name: jobworkerp plugin entry point check
+description: >-
+  Checks that plugin libraries export both V2 entry points and neither the V1
+  nor the legacy one, which jobworkerp would fall back to. A shell script
+  using nm, so it also runs on build runners without Python.
+inputs:
+  files:
+    description: The plugin libraries, separated by whitespace or newlines.
+    required: true
+runs:
+  using: composite
+  steps:
+    - name: Check the plugin entry points
+      shell: bash
+      env:
+        FILES: ${{ inputs.files }}
+      run: |
+        set -euo pipefail
+        # Word splitting only: a file name is never taken as a glob.
+        set -f
+        # shellcheck disable=SC2086
+        bash "$GITHUB_ACTION_PATH/check-plugin-exports.sh" ${FILES}
