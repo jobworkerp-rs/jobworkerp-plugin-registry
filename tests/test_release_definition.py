@@ -5,24 +5,7 @@ import unittest
 from registry_tools import release_definition
 from registry_tools.release_definition import DefinitionError
 from tests import support
-
-
-def plugin_variants(**overrides) -> dict:
-    value = {
-        "id": "hello",
-        "runner_name": "HelloPlugin",
-        "abi": {"major": 1, "minor": 1},
-        "variants": [
-            {
-                "name": "cpu",
-                "target": "x86_64-unknown-linux-gnu",
-                "asset": "hello_runner-x86_64-linux.so.xz",
-                "file_name": "libhello_runner.so",
-            }
-        ],
-    }
-    value.update(overrides)
-    return value
+from tests.support import plugin_variants
 
 
 class ReleaseVersionTest(unittest.TestCase):

@@ -17,9 +17,9 @@ jobs:
       - uses: jobworkerp-rs/jobworkerp-plugin-registry/actions/plugin-manifest@{SHA_A}
       - name: quoted
         uses: 'jobworkerp-rs/jobworkerp-plugin-registry/actions/check-plugin-abi@{SHA_A}'
-      - uses: "jobworkerp-rs/jobworkerp-plugin-registry/actions/check-plugin-exports@{SHA_B}" # v1
+      - uses: "Jobworkerp-RS/Jobworkerp-Plugin-Registry/actions/check-plugin-exports@{SHA_B}" # v1
       - uses: actions/checkout@{"c" * 40}
-      - uses: jobworkerp-rs/jobworkerp-plugin-registry/actions/plugin-manifest@main
+      # - uses: jobworkerp-rs/jobworkerp-plugin-registry/actions/plugin-manifest@main
 """
 
 
@@ -27,13 +27,23 @@ def compare_path(sha: str) -> str:
     return f"jobworkerp-rs/jobworkerp-plugin-registry/compare/{sha}...main"
 
 
-class PinnedShasTest(unittest.TestCase):
-    def test_pins_of_the_registry_actions_are_found_once_each(self):
-        self.assertEqual(pins.pinned_shas([WORKFLOW]), [SHA_A, SHA_B.lower()])
+def step(ref: str) -> str:
+    return f"      - uses: jobworkerp-rs/jobworkerp-plugin-registry/actions/plugin-manifest@{ref}\n"
 
-    def test_other_actions_and_branch_refs_are_not_pins(self):
-        self.assertEqual(pins.pinned_shas(["uses: actions/checkout@" + "c" * 40]), [])
-        self.assertEqual(pins.pinned_shas(["uses: jobworkerp-rs/jobworkerp-plugin-registry/actions/x@main"]), [])
+
+class RegistryRefsTest(unittest.TestCase):
+    def test_refs_of_the_registry_actions_are_found_once_each_ignoring_case(self):
+        # GitHub resolves owner and repository names ignoring case.
+        self.assertEqual(pins.registry_refs([WORKFLOW]), [SHA_A, SHA_B])
+
+    def test_other_actions_and_commented_out_steps_are_skipped(self):
+        self.assertEqual(pins.registry_refs(["uses: actions/checkout@" + "c" * 40]), [])
+        self.assertEqual(pins.registry_refs(["  # " + step("main")]), [])
+
+    def test_whole_refs_are_read(self):
+        for ref in ("main", "v1", "deadbeef12", f"{SHA_A}-evil", f"{SHA_A}#x", "a" * 41):
+            with self.subTest(ref=ref):
+                self.assertEqual(pins.registry_refs([step(ref)]), [ref])
 
 
 class CompareStatusTest(unittest.TestCase):
@@ -88,11 +98,21 @@ class MainTest(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn("HTTP 404", output)
 
+    def test_a_ref_that_is_not_a_commit_sha_fails_before_asking_github(self):
+        for ref in ("main", "deadbeef12", f"{SHA_A}-evil"):
+            with self.subTest(ref=ref):
+                (self.workflows / "release.yml").write_text(WORKFLOW + step(ref))
+                self.fake.requests.clear()
+                code, output = self.run_main()
+                self.assertEqual(code, 1)
+                self.assertIn(f"not pinned to a commit SHA: {ref}", output)
+                self.assertEqual(self.fake.requests, [])
+
     def test_no_pin_at_all_fails(self):
         (self.workflows / "release.yml").write_text("jobs: {}\n")
         code, output = self.run_main()
         self.assertEqual(code, 1)
-        self.assertIn("no pinned use", output)
+        self.assertIn("no use of the", output)
 
 
 if __name__ == "__main__":

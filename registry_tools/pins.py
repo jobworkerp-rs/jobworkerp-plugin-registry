@@ -20,7 +20,10 @@ from registry_tools.rules import ORGANIZATION, REGISTRY_REPO_NAME
 
 REGISTRY = f"{ORGANIZATION}/{REGISTRY_REPO_NAME}"
 REACHABLE = {"ahead", "identical"}
-PIN_RE = re.compile(rf"uses['\"]?:\s*['\"]?{re.escape(REGISTRY)}/[^@'\"\s]+@([0-9a-fA-F]{{40}})(?![0-9a-fA-F])")
+# The whole ref is read, so that a branch named like a SHA with a suffix is not
+# taken for the SHA. GitHub resolves owner and repository names ignoring case.
+REF_RE = re.compile(rf"uses['\"]?\s*:\s*['\"]?{re.escape(REGISTRY)}(?:/[^@'\"\s]*)?@([^'\"\s]+)", re.IGNORECASE)
+SHA_RE = re.compile(r"[0-9a-fA-F]{40}")
 WORKFLOW_SUFFIXES = (".yml", ".yaml")
 
 
@@ -28,9 +31,18 @@ class PinError(RegistryToolError):
     pass
 
 
-def pinned_shas(workflows: Iterable[str]) -> list[str]:
-    """The commit SHAs the registry actions are pinned to, lowercased, in order of appearance."""
-    return list(dict.fromkeys(m.group(1).lower() for text in workflows for m in PIN_RE.finditer(text)))
+def registry_refs(workflows: Iterable[str]) -> list[str]:
+    """The refs the workflows use the registry actions at, each once, in order of
+    appearance. Commented-out lines are skipped."""
+    return list(
+        dict.fromkeys(
+            m.group(1)
+            for text in workflows
+            for line in text.splitlines()
+            if not line.lstrip().startswith("#")
+            for m in REF_RE.finditer(line)
+        )
+    )
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -40,9 +52,14 @@ def main(argv: list[str] | None = None) -> int:
     try:
         directory = Path(args.workflows)
         texts = [p.read_text(encoding="utf-8") for p in sorted(directory.iterdir()) if p.suffix in WORKFLOW_SUFFIXES]
-        shas = pinned_shas(texts)
-        if not shas:
-            raise PinError(f"no pinned use of the {REGISTRY} actions found in {directory}")
+        refs = registry_refs(texts)
+        if not refs:
+            raise PinError(f"no use of the {REGISTRY} actions found in {directory}")
+        # A branch, a tag or a short SHA can move to a commit main never accepted.
+        unpinned = [ref for ref in refs if not SHA_RE.fullmatch(ref)]
+        if unpinned:
+            raise PinError(f"the {REGISTRY} actions are not pinned to a commit SHA: {', '.join(unpinned)}")
+        shas = list(dict.fromkeys(ref.lower() for ref in refs))
         client = github.GitHub()
         off_main = []
         for sha in shas:

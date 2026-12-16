@@ -127,26 +127,11 @@ class ReleaseDefinitionsTest(unittest.TestCase):
         self.definitions.mkdir()
         for plugin_id, crate in (("hello", "hello_runner"), ("bye", "bye_runner")):
             support.write(self.dist / f"{crate}-x86_64-linux.so", support.elf())
-            (self.definitions / f"{plugin_id}.json").write_text(
-                json.dumps(
-                    {
-                        "id": plugin_id,
-                        "runner_name": f"{plugin_id.capitalize()}Plugin",
-                        "abi": {"major": 1, "minor": 1},
-                        "variants": [
-                            {
-                                "name": "cpu",
-                                "target": "x86_64-unknown-linux-gnu",
-                                "asset": f"{crate}-x86_64-linux.so.xz",
-                                "file_name": f"lib{crate}.so",
-                            }
-                        ],
-                    }
-                )
-            )
+            (self.definitions / f"{plugin_id}.json").write_text(json.dumps(support.plugin_variants(plugin_id, crate)))
 
-    def run_main(self, *patterns, tag="v0.2.0"):
-        argv = ["--definitions", *patterns, "--tag", tag, "--dist", str(self.dist), "--output-dir", str(self.out)]
+    def run_main(self, *patterns, tag="v0.2.0", output_dir=None):
+        output_dir = self.out if output_dir is None else output_dir
+        argv = ["--definitions", *patterns, "--tag", tag, "--dist", str(self.dist), "--output-dir", str(output_dir)]
         with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()) as err:
             code = manifest.main(argv)
         return code, err.getvalue()
@@ -179,6 +164,39 @@ class ReleaseDefinitionsTest(unittest.TestCase):
         code, err = self.run_main(f"{self.definitions}/*.json", tag="0.2.0")
         self.assertEqual(code, 1)
         self.assertIn("vMAJOR.MINOR.PATCH", err)
+
+    def test_a_missing_output_directory_is_created_after_the_checks(self):
+        nested = self.out / "nested" / "manifests"
+        code, err = self.run_main(f"{self.definitions}/*.json", output_dir=nested)
+        self.assertEqual(code, 0, err)
+        self.assertEqual(len(list(nested.iterdir())), 2)
+        (self.dist / "bye_runner-x86_64-linux.so").unlink()
+        other = self.out / "other"
+        code, _ = self.run_main(f"{self.definitions}/*.json", output_dir=other)
+        self.assertEqual(code, 1)
+        self.assertFalse(other.exists())
+
+    def assert_usage_error(self, argv, name=""):
+        with contextlib.redirect_stderr(io.StringIO()) as err, self.assertRaises(SystemExit) as raised:
+            manifest.main(argv)
+        self.assertEqual(raised.exception.code, 2)
+        self.assertIn(name, err.getvalue())
+
+    def test_empty_values_count_as_missing(self):
+        # An action passes an input left out as an empty string; it must not
+        # turn into the working directory or the file system root.
+        full = {"--definitions": f"{self.definitions}/*.json", "--tag": "v0.2.0", "--dist": str(self.dist), "--output-dir": str(self.out)}
+
+        def argv(options: dict) -> list[str]:
+            return [part for option in options.items() for part in option]
+
+        for emptied in ("--tag", "--dist", "--output-dir"):
+            with self.subTest(emptied=emptied):
+                self.assert_usage_error(argv({**full, emptied: ""}), emptied)
+        for options in ({"--definition": str(self.definitions / "hello.json"), "--output": ""}, {**full, "--output": ""}):
+            with self.subTest(options=options):
+                self.assert_usage_error(argv(options), "--output")
+        self.assertEqual(list(self.out.iterdir()), [])
 
     def test_the_two_modes_do_not_mix(self):
         for argv in (

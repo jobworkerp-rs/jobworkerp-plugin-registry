@@ -46,11 +46,16 @@ runs:
         OUTPUT: ${{ inputs.output }}
       run: |
         set -euo pipefail
-        script="$GITHUB_ACTION_PATH/plugin_manifest.py"
+        # Only the inputs given are passed, so that the script refuses a
+        # missing or mixed input instead of reading an empty one as a path.
         # The patterns are passed as one quoted value and expanded by the
         # script, so that the shell neither splits nor globs them.
-        if [ -n "${DEFINITIONS}" ]; then
-          python3 -I "$script" --definitions "$DEFINITIONS" --tag "$TAG" --dist "$DIST" --output-dir "$OUTPUT_DIR"
-        else
-          python3 -I "$script" --definition "$DEFINITION" --output "$OUTPUT"
-        fi
+        args=()
+        [ -z "${DEFINITIONS}" ] || args+=(--definitions "${DEFINITIONS}")
+        [ -z "${TAG}" ] || args+=(--tag "${TAG}")
+        [ -z "${DIST}" ] || args+=(--dist "${DIST}")
+        [ -z "${OUTPUT_DIR}" ] || args+=(--output-dir "${OUTPUT_DIR}")
+        [ -z "${DEFINITION}" ] || args+=(--definition "${DEFINITION}")
+        [ -z "${OUTPUT}" ] || args+=(--output "${OUTPUT}")
+        # The guarded expansion keeps an empty array working under set -u in bash 3.2.
+        python3 -I "$GITHUB_ACTION_PATH/plugin_manifest.py" ${args[@]+"${args[@]}"}

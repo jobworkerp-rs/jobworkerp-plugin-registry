@@ -1,8 +1,9 @@
 name: jobworkerp registry action pin check
 description: >-
-  Checks that each commit SHA the workflows pin the jobworkerp plugin registry
-  actions to is main of the registry or an ancestor of it. Run it in a job the
-  release job needs. Uses only the Python standard library.
+  Checks that every use of the jobworkerp plugin registry actions in the
+  workflows is pinned to a full commit SHA (a branch, a tag or a short SHA
+  fails) and that the commit is main of the registry or an ancestor of it.
+  Run it in a job the release job needs. Uses only the Python standard library.
 inputs:
   workflows:
     description: The directory of the workflow files.

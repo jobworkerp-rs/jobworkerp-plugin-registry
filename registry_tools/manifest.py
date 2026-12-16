@@ -95,19 +95,29 @@ def build_release_manifests(patterns: list[str], tag: str, dist: str) -> list[di
     return manifests
 
 
+def _non_empty(value: str) -> str:
+    # An action passes an input left out as an empty string, which as a path
+    # would mean the working directory.
+    if not value:
+        raise argparse.ArgumentTypeError("must not be empty")
+    return value
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     mode = parser.add_mutually_exclusive_group(required=True)
-    mode.add_argument("--definition", help="one complete variant definition JSON")
+    mode.add_argument("--definition", type=_non_empty, help="one complete variant definition JSON")
     mode.add_argument(
         "--definitions",
         nargs="+",
         help="definition files or glob patterns without version and paths; each value may hold several, separated by whitespace",
     )
-    parser.add_argument("--output", help="with --definition: where to write jobworkerp-plugin.<id>.json")
-    parser.add_argument("--tag", help="with --definitions: the release tag, vMAJOR.MINOR.PATCH")
-    parser.add_argument("--dist", help="with --definitions: the directory of the uncompressed libraries")
-    parser.add_argument("--output-dir", help="with --definitions: where to write the manifests")
+    parser.add_argument("--output", type=_non_empty, help="with --definition: where to write jobworkerp-plugin.<id>.json")
+    parser.add_argument("--tag", type=_non_empty, help="with --definitions: the release tag, vMAJOR.MINOR.PATCH")
+    parser.add_argument("--dist", type=_non_empty, help="with --definitions: the directory of the uncompressed libraries")
+    parser.add_argument(
+        "--output-dir", type=_non_empty, help="with --definitions: where to write the manifests; created when missing"
+    )
     args = parser.parse_args(argv)
     release_options = {"--tag": args.tag, "--dist": args.dist, "--output-dir": args.output_dir}
     if args.definition is not None:
@@ -127,9 +137,12 @@ def main(argv: list[str] | None = None) -> int:
             written = [args.output]
         else:
             manifests = build_release_manifests(args.definitions, args.tag, args.dist)
+            # Created only once every manifest is built, so a failure leaves nothing behind.
+            output_dir = Path(args.output_dir)
+            output_dir.mkdir(parents=True, exist_ok=True)
             written = []
             for result in manifests:
-                output = Path(args.output_dir) / rules.manifest_name(result["id"])
+                output = output_dir / rules.manifest_name(result["id"])
                 jsonio.dump(result, output)
                 written.append(str(output))
     except (OSError, json.JSONDecodeError, RegistryToolError) as error:

@@ -56,7 +56,7 @@ The actions in `actions/` use only the Python standard library (Python 3.9 or la
 |---|---|---|
 | `check-plugin-exports` | each build job | Checks that the libraries export both V2 entry points and neither `load_multi_method_plugin` nor `load_plugin`. A shell script using `nm`, so it also runs on runners without Python |
 | `check-plugin-abi` | one build job with cargo and Python, after the dependencies are fetched | Checks the `abi` of every definition against the `jobworkerp-plugin-abi` crate that `Cargo.lock` pins |
-| `check-pinned-actions` | a job the publish job needs | Checks that every registry action the workflows pin is a commit of the registry's `main` |
+| `check-pinned-actions` | a job the publish job needs | Checks that every use of the registry actions in the workflows is pinned to a full commit SHA, and that the commit is on the registry's `main`. A branch, a tag or a short SHA fails |
 | `plugin-manifest` | the publish job, before compressing | Writes `jobworkerp-plugin.<id>.json` for every definition from the uncompressed libraries, after checking their architecture, file type and macOS requirement |
 
 ```yaml
@@ -82,7 +82,7 @@ The actions in `actions/` use only the Python standard library (Python 3.9 or la
     output-dir: ${{ runner.temp }}/manifests
 ```
 
-The libraries in `dist` are named as their assets without `.xz`. Write the manifests outside the directory that gets compressed; copy them next to the assets afterwards and add them to `SHA256SUMS`, the attestation subjects and the release files.
+The libraries in `dist` are named as their assets without `.xz`. `output-dir` is created when missing, once every manifest is built; keep it outside the directory that gets compressed. Copy the manifests next to the assets afterwards and add them to `SHA256SUMS`, the attestation subjects and the release files.
 
 `plugin-manifest` still takes one complete definition, version and library paths included, with `definition` and `output` instead.
 

@@ -91,6 +91,25 @@ def version_entry(version: str = "0.1.0", variants: list | None = None, **overri
     return value
 
 
+def plugin_variants(plugin_id: str = "hello", crate: str = "hello_runner", **overrides) -> dict:
+    """A definition as a plugin repository keeps it: no version, no library paths."""
+    value = {
+        "id": plugin_id,
+        "runner_name": f"{plugin_id.capitalize()}Plugin",
+        "abi": {"major": 1, "minor": 1},
+        "variants": [
+            {
+                "name": "cpu",
+                "target": "x86_64-unknown-linux-gnu",
+                "asset": f"{crate}-x86_64-linux.so.xz",
+                "file_name": f"lib{crate}.so",
+            }
+        ],
+    }
+    value.update(overrides)
+    return value
+
+
 def plugin(**overrides) -> dict:
     value = {
         "id": "hello",
