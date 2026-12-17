@@ -413,7 +413,7 @@
             "major": 1,
             "minor": 1
           },
-          "yanked": null,
+          "yanked": "Its x86_64 Linux builds need an x86-64-v3 CPU but do not declare it, so they can be installed on an older CPU and crash the worker; use 0.1.4.",
           "variants": [
             {
               "name": "cpu-v3",
@@ -537,7 +537,7 @@
             "major": 1,
             "minor": 1
           },
-          "yanked": null,
+          "yanked": "Its x86_64 Linux builds need an x86-64-v3 CPU but do not declare it, so they can be installed on an older CPU and crash the worker; use 0.1.4.",
           "variants": [
             {
               "name": "cpu-v3",
@@ -660,7 +660,7 @@
             "major": 1,
             "minor": 1
           },
-          "yanked": null,
+          "yanked": "Its x86_64 Linux builds need an x86-64-v3 CPU but do not declare it, so they can be installed on an older CPU and crash the worker; use 0.1.4.",
           "variants": [
             {
               "name": "cpu-v3",
@@ -783,7 +783,7 @@
             "major": 1,
             "minor": 1
           },
-          "yanked": null,
+          "yanked": "Its x86_64 Linux builds need an x86-64-v3 CPU but do not declare it, so they can be installed on an older CPU and crash the worker; use 0.1.4.",
           "variants": [
             {
               "name": "cpu-v3",
@@ -907,7 +907,7 @@
             "major": 1,
             "minor": 1
           },
-          "yanked": null,
+          "yanked": "Its x86_64 Linux builds need an x86-64-v3 CPU but do not declare it, so they can be installed on an older CPU and crash the worker; use 0.1.1.",
           "variants": [
             {
               "name": "cpu-v3",
