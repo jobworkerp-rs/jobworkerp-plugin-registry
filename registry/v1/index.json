@@ -411,6 +411,66 @@
       "license": "MIT",
       "versions": [
         {
+          "version": "0.1.4",
+          "abi": {
+            "major": 1,
+            "minor": 1
+          },
+          "yanked": null,
+          "variants": [
+            {
+              "name": "cpu-v3",
+              "target": "x86_64-unknown-linux-gnu",
+              "requires": {
+                "x86_64_level": "v3"
+              },
+              "asset": "jobworkerp_llama_cpp_plugin-x86_64_v3-linux.so.xz",
+              "url": "https://github.com/jobworkerp-rs/llama-cpp-runner/releases/download/v0.1.4/jobworkerp_llama_cpp_plugin-x86_64_v3-linux.so.xz",
+              "compression": "xz",
+              "sha256": "f9dbbb7d09613014b932f18a2ea5bd1d9031db52f129c6da45f00beba40384e8",
+              "size": 16133100,
+              "file_name": "libjobworkerp_llama_cpp_plugin.so",
+              "uncompressed_sha256": "bfb8df4c16ff622c23b8549229e408d853121af79749db7bcdc73b0fb03538ef",
+              "uncompressed_size": 95323488
+            },
+            {
+              "name": "cuda13.0-cc89",
+              "target": "x86_64-unknown-linux-gnu",
+              "accelerator": {
+                "type": "nvidia_cuda",
+                "min_compute_capability": "8.9",
+                "min_driver_version": "580"
+              },
+              "requires": {
+                "x86_64_level": "v3"
+              },
+              "asset": "jobworkerp_llama_cpp_plugin_cuda-x86_64_v3-linux-cuda13.0-cc89.so.xz",
+              "url": "https://github.com/jobworkerp-rs/llama-cpp-runner/releases/download/v0.1.4/jobworkerp_llama_cpp_plugin_cuda-x86_64_v3-linux-cuda13.0-cc89.so.xz",
+              "compression": "xz",
+              "sha256": "d2357ddc77a58251357cfb5eb2c134eb89ac74b1f0130244f306b60dde3fa63a",
+              "size": 404770148,
+              "file_name": "libjobworkerp_llama_cpp_plugin.so",
+              "uncompressed_sha256": "7d8692edd88085bc2ec414c3b2df1fd0a87cd333a644c42354dd5eae0f05c281",
+              "uncompressed_size": 737812600
+            },
+            {
+              "name": "metal",
+              "target": "aarch64-apple-darwin",
+              "requires": {
+                "min_macos": "14.0"
+              },
+              "asset": "jobworkerp_llama_cpp_plugin_metal-aarch64-darwin.dylib.xz",
+              "url": "https://github.com/jobworkerp-rs/llama-cpp-runner/releases/download/v0.1.4/jobworkerp_llama_cpp_plugin_metal-aarch64-darwin.dylib.xz",
+              "compression": "xz",
+              "sha256": "5521aff1543134d2beb20de873cca1bc277acc00de8302be1b71418f247087e7",
+              "size": 11962556,
+              "file_name": "libjobworkerp_llama_cpp_plugin.dylib",
+              "uncompressed_sha256": "d3abe6fc8ebcc5ab1b41cd126990b32f6df018b120f6bf7675604c5eb4137343",
+              "uncompressed_size": 68824928
+            }
+          ]
+        },
+        {
           "version": "0.1.3",
           "abi": {
             "major": 1,
@@ -474,6 +534,66 @@
       "license": "MIT",
       "versions": [
         {
+          "version": "0.1.4",
+          "abi": {
+            "major": 1,
+            "minor": 1
+          },
+          "yanked": null,
+          "variants": [
+            {
+              "name": "cpu-v3",
+              "target": "x86_64-unknown-linux-gnu",
+              "requires": {
+                "x86_64_level": "v3"
+              },
+              "asset": "embedding_llm-x86_64_v3-linux.so.xz",
+              "url": "https://github.com/jobworkerp-rs/llama-cpp-runner/releases/download/v0.1.4/embedding_llm-x86_64_v3-linux.so.xz",
+              "compression": "xz",
+              "sha256": "35977b5fa72970efd5244397501178bfcea97ab19d28d6667a0a4d57c7518558",
+              "size": 7592928,
+              "file_name": "libembedding_llm.so",
+              "uncompressed_sha256": "7e78b000b0aee6387e65e8e90e459b3e61adcad08ccdb210385118b75b7fa8ee",
+              "uncompressed_size": 33893592
+            },
+            {
+              "name": "cuda13.0-cc89",
+              "target": "x86_64-unknown-linux-gnu",
+              "accelerator": {
+                "type": "nvidia_cuda",
+                "min_compute_capability": "8.9",
+                "min_driver_version": "580"
+              },
+              "requires": {
+                "x86_64_level": "v3"
+              },
+              "asset": "embedding_llm_cuda-x86_64_v3-linux-cuda13.0-cc89.so.xz",
+              "url": "https://github.com/jobworkerp-rs/llama-cpp-runner/releases/download/v0.1.4/embedding_llm_cuda-x86_64_v3-linux-cuda13.0-cc89.so.xz",
+              "compression": "xz",
+              "sha256": "d05f32c1dbae40cac9c107d8694a37bd3a85f2b6a2d3d1e9aff5a64f78b85758",
+              "size": 393635424,
+              "file_name": "libembedding_llm.so",
+              "uncompressed_sha256": "c9788d5aa69ce22817ab792ae5bfb6b16c4c6efda1b63cdf9396d7cca632cbda",
+              "uncompressed_size": 658322936
+            },
+            {
+              "name": "metal",
+              "target": "aarch64-apple-darwin",
+              "requires": {
+                "min_macos": "14.0"
+              },
+              "asset": "embedding_llm_metal-aarch64-darwin.dylib.xz",
+              "url": "https://github.com/jobworkerp-rs/llama-cpp-runner/releases/download/v0.1.4/embedding_llm_metal-aarch64-darwin.dylib.xz",
+              "compression": "xz",
+              "sha256": "800d76767162fc1d692ec0ddabd3d0dda69abcde527a257bbe452412d3909b23",
+              "size": 4797264,
+              "file_name": "libembedding_llm.dylib",
+              "uncompressed_sha256": "8b62f685e909637df4929262a95039d497eb83ffee3ecac47d83c9b96f4b440a",
+              "uncompressed_size": 22336496
+            }
+          ]
+        },
+        {
           "version": "0.1.3",
           "abi": {
             "major": 1,
@@ -536,6 +656,66 @@
       "repository": "https://github.com/jobworkerp-rs/llama-cpp-runner",
       "license": "MIT",
       "versions": [
+        {
+          "version": "0.1.4",
+          "abi": {
+            "major": 1,
+            "minor": 1
+          },
+          "yanked": null,
+          "variants": [
+            {
+              "name": "cpu-v3",
+              "target": "x86_64-unknown-linux-gnu",
+              "requires": {
+                "x86_64_level": "v3"
+              },
+              "asset": "message_vectordb_reranker_runner-x86_64_v3-linux.so.xz",
+              "url": "https://github.com/jobworkerp-rs/llama-cpp-runner/releases/download/v0.1.4/message_vectordb_reranker_runner-x86_64_v3-linux.so.xz",
+              "compression": "xz",
+              "sha256": "b3ca9eb0780403e945debb6022cf6ea4c84ee3fc0f101d8edf54bbee5a6d6ba0",
+              "size": 6652748,
+              "file_name": "libmessage_vectordb_reranker_runner.so",
+              "uncompressed_sha256": "595c5c5490c0e61575ed9f87b811ea7512d38621083135bdd17d461ea9b9b531",
+              "uncompressed_size": 28930664
+            },
+            {
+              "name": "cuda13.0-cc89",
+              "target": "x86_64-unknown-linux-gnu",
+              "accelerator": {
+                "type": "nvidia_cuda",
+                "min_compute_capability": "8.9",
+                "min_driver_version": "580"
+              },
+              "requires": {
+                "x86_64_level": "v3"
+              },
+              "asset": "message_vectordb_reranker_runner_cuda-x86_64_v3-linux-cuda13.0-cc89.so.xz",
+              "url": "https://github.com/jobworkerp-rs/llama-cpp-runner/releases/download/v0.1.4/message_vectordb_reranker_runner_cuda-x86_64_v3-linux-cuda13.0-cc89.so.xz",
+              "compression": "xz",
+              "sha256": "58c69bb90264d0cb5cce8e23d79264b28d952db55d712453e3c04c05ca0621c8",
+              "size": 392748000,
+              "file_name": "libmessage_vectordb_reranker_runner.so",
+              "uncompressed_sha256": "6dd122e5d2000bce3a0904f114237e7390736dc5a40d49b9cee66e7682ba14d6",
+              "uncompressed_size": 653360040
+            },
+            {
+              "name": "metal",
+              "target": "aarch64-apple-darwin",
+              "requires": {
+                "min_macos": "14.0"
+              },
+              "asset": "message_vectordb_reranker_runner_metal-aarch64-darwin.dylib.xz",
+              "url": "https://github.com/jobworkerp-rs/llama-cpp-runner/releases/download/v0.1.4/message_vectordb_reranker_runner_metal-aarch64-darwin.dylib.xz",
+              "compression": "xz",
+              "sha256": "dc66f0a40b27fc2a3bb4045b9fa3ce1f612c680bc6c53b61f40def1f8636cfbe",
+              "size": 3993656,
+              "file_name": "libmessage_vectordb_reranker_runner.dylib",
+              "uncompressed_sha256": "c6a6bf1acca826ad6d181f8665aa37f9bc63dc7129f38176f4a1d4c7dc375364",
+              "uncompressed_size": 17974144
+            }
+          ]
+        },
         {
           "version": "0.1.3",
           "abi": {
