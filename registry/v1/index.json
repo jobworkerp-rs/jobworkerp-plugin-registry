@@ -127,6 +127,52 @@
       "license": "MIT",
       "versions": [
         {
+          "version": "0.2.0",
+          "abi": {
+            "major": 1,
+            "minor": 1
+          },
+          "yanked": null,
+          "variants": [
+            {
+              "name": "cpu",
+              "target": "x86_64-unknown-linux-gnu",
+              "asset": "browse_page-x86_64-linux.so.xz",
+              "url": "https://github.com/jobworkerp-rs/web-fetch-runner/releases/download/v0.2.0/browse_page-x86_64-linux.so.xz",
+              "compression": "xz",
+              "sha256": "79a0851dc73e6219844b6c776fdfe8ab279c3cb792b7497418c8a17c8d5ef15f",
+              "size": 4267304,
+              "file_name": "libbrowse_page.so",
+              "uncompressed_sha256": "f493a39f99ed5208ae67791924bf2d6f99eea1ae1198d3f8f908c9c25791b62f",
+              "uncompressed_size": 19721416
+            },
+            {
+              "name": "cpu",
+              "target": "aarch64-unknown-linux-gnu",
+              "asset": "browse_page-aarch64-linux.so.xz",
+              "url": "https://github.com/jobworkerp-rs/web-fetch-runner/releases/download/v0.2.0/browse_page-aarch64-linux.so.xz",
+              "compression": "xz",
+              "sha256": "9985dd26ef7b93d5d0e974f847dfc8472ffe1c2a7590b9b9872225d0bf4e3dd4",
+              "size": 3916476,
+              "file_name": "libbrowse_page.so",
+              "uncompressed_sha256": "29935aa515eef2f0b864139fc391ca629c4107de9561b59611e1d6520a9eaf30",
+              "uncompressed_size": 18300256
+            },
+            {
+              "name": "cpu",
+              "target": "aarch64-apple-darwin",
+              "asset": "browse_page-aarch64-darwin.dylib.xz",
+              "url": "https://github.com/jobworkerp-rs/web-fetch-runner/releases/download/v0.2.0/browse_page-aarch64-darwin.dylib.xz",
+              "compression": "xz",
+              "sha256": "e2a066013ee4a8dfba3f80f8d09163ab70bfa7c63df7788645e9c474a5eae767",
+              "size": 3538088,
+              "file_name": "libbrowse_page.dylib",
+              "uncompressed_sha256": "c09e5e514308058e25efc337028a69b8a575f45f872b3e7927419e9a4aa4c843",
+              "uncompressed_size": 15126240
+            }
+          ]
+        },
+        {
           "version": "0.1.1",
           "abi": {
             "major": 1,
@@ -181,6 +227,52 @@
       "repository": "https://github.com/jobworkerp-rs/web-fetch-runner",
       "license": "MIT",
       "versions": [
+        {
+          "version": "0.2.0",
+          "abi": {
+            "major": 1,
+            "minor": 1
+          },
+          "yanked": null,
+          "variants": [
+            {
+              "name": "cpu",
+              "target": "x86_64-unknown-linux-gnu",
+              "asset": "extract_content-x86_64-linux.so.xz",
+              "url": "https://github.com/jobworkerp-rs/web-fetch-runner/releases/download/v0.2.0/extract_content-x86_64-linux.so.xz",
+              "compression": "xz",
+              "sha256": "9aa54891888c65fbe9badee42702bb3e0d485dc663665b8aa286a72052051f69",
+              "size": 4351564,
+              "file_name": "libextract_content.so",
+              "uncompressed_sha256": "668e15b7d8f83cce4a9aa1ab49505e1a29b5963b5d6b49f7aee159cee59a9925",
+              "uncompressed_size": 20182424
+            },
+            {
+              "name": "cpu",
+              "target": "aarch64-unknown-linux-gnu",
+              "asset": "extract_content-aarch64-linux.so.xz",
+              "url": "https://github.com/jobworkerp-rs/web-fetch-runner/releases/download/v0.2.0/extract_content-aarch64-linux.so.xz",
+              "compression": "xz",
+              "sha256": "ce9a0f9fe22d96fc5f09670eb1a3e310f8f104cc2de66060425039cfea579b39",
+              "size": 3999452,
+              "file_name": "libextract_content.so",
+              "uncompressed_sha256": "42677e31572c8b062a07e259e6b9642f072664928e4177ad7287a8db16b07b9e",
+              "uncompressed_size": 18768160
+            },
+            {
+              "name": "cpu",
+              "target": "aarch64-apple-darwin",
+              "asset": "extract_content-aarch64-darwin.dylib.xz",
+              "url": "https://github.com/jobworkerp-rs/web-fetch-runner/releases/download/v0.2.0/extract_content-aarch64-darwin.dylib.xz",
+              "compression": "xz",
+              "sha256": "c5e0c58e3279017924dff2aa16920751537f1daac226345be0d1438238d1e604",
+              "size": 3609756,
+              "file_name": "libextract_content.dylib",
+              "uncompressed_sha256": "afb1b5f7972b4a7f517e0823290e248c44f43683607ffb0a9889af1be17648cb",
+              "uncompressed_size": 15496624
+            }
+          ]
+        },
         {
           "version": "0.1.1",
           "abi": {
@@ -237,6 +329,52 @@
       "license": "MIT",
       "versions": [
         {
+          "version": "0.2.0",
+          "abi": {
+            "major": 1,
+            "minor": 1
+          },
+          "yanked": null,
+          "variants": [
+            {
+              "name": "cpu",
+              "target": "x86_64-unknown-linux-gnu",
+              "asset": "listing_page_extractor-x86_64-linux.so.xz",
+              "url": "https://github.com/jobworkerp-rs/web-fetch-runner/releases/download/v0.2.0/listing_page_extractor-x86_64-linux.so.xz",
+              "compression": "xz",
+              "sha256": "9a0cda71f5296926ec9d5a2e42b5556684d523246a6854fd5391262bcb3979ae",
+              "size": 3787300,
+              "file_name": "liblisting_page_extractor.so",
+              "uncompressed_sha256": "5214fd1dd0aae4edd5840540309bd15bfdeec9ed40262694bac60f116fd98ea0",
+              "uncompressed_size": 17335888
+            },
+            {
+              "name": "cpu",
+              "target": "aarch64-unknown-linux-gnu",
+              "asset": "listing_page_extractor-aarch64-linux.so.xz",
+              "url": "https://github.com/jobworkerp-rs/web-fetch-runner/releases/download/v0.2.0/listing_page_extractor-aarch64-linux.so.xz",
+              "compression": "xz",
+              "sha256": "38de7cbffe40246d042b865e89a5c3536e5444fac04a3723e7022de5c2a4916e",
+              "size": 3457424,
+              "file_name": "liblisting_page_extractor.so",
+              "uncompressed_sha256": "a47d699e25d5a8014091239da324da734b2c9dfd8b6d455c2c5acec95c9b408a",
+              "uncompressed_size": 15740648
+            },
+            {
+              "name": "cpu",
+              "target": "aarch64-apple-darwin",
+              "asset": "listing_page_extractor-aarch64-darwin.dylib.xz",
+              "url": "https://github.com/jobworkerp-rs/web-fetch-runner/releases/download/v0.2.0/listing_page_extractor-aarch64-darwin.dylib.xz",
+              "compression": "xz",
+              "sha256": "82ba616a182b1dddb52a6994227e8d89f252dcb1895c3d9d3df76d6c09738f9e",
+              "size": 3134332,
+              "file_name": "liblisting_page_extractor.dylib",
+              "uncompressed_sha256": "eb8ac362d1ddb85db01afe42523a5b70b40353564e875bc79faa4159f4220556",
+              "uncompressed_size": 13183216
+            }
+          ]
+        },
+        {
           "version": "0.1.1",
           "abi": {
             "major": 1,
@@ -291,6 +429,52 @@
       "repository": "https://github.com/jobworkerp-rs/web-fetch-runner",
       "license": "MIT",
       "versions": [
+        {
+          "version": "0.2.0",
+          "abi": {
+            "major": 1,
+            "minor": 1
+          },
+          "yanked": null,
+          "variants": [
+            {
+              "name": "cpu",
+              "target": "x86_64-unknown-linux-gnu",
+              "asset": "rss_feed_checker-x86_64-linux.so.xz",
+              "url": "https://github.com/jobworkerp-rs/web-fetch-runner/releases/download/v0.2.0/rss_feed_checker-x86_64-linux.so.xz",
+              "compression": "xz",
+              "sha256": "5ca7a1cfa7f7ae504c10cbd1dac8be80b10885abd6090e43b9d42e2c7fed2c96",
+              "size": 3016140,
+              "file_name": "librss_feed_checker.so",
+              "uncompressed_sha256": "23025fef50060b0d1226fb47fdd97dce5ba8b3a8fa388c9c1ff8a966f6c62ef4",
+              "uncompressed_size": 12731432
+            },
+            {
+              "name": "cpu",
+              "target": "aarch64-unknown-linux-gnu",
+              "asset": "rss_feed_checker-aarch64-linux.so.xz",
+              "url": "https://github.com/jobworkerp-rs/web-fetch-runner/releases/download/v0.2.0/rss_feed_checker-aarch64-linux.so.xz",
+              "compression": "xz",
+              "sha256": "3c9cab58e912025250c3fa2513416e757914009c717bcde30916653602e08e1d",
+              "size": 2739188,
+              "file_name": "librss_feed_checker.so",
+              "uncompressed_sha256": "39447df0eaf0dd89a6c2f60981f7f0ac888659345d1df9a66c5b571abec7b63a",
+              "uncompressed_size": 11271000
+            },
+            {
+              "name": "cpu",
+              "target": "aarch64-apple-darwin",
+              "asset": "rss_feed_checker-aarch64-darwin.dylib.xz",
+              "url": "https://github.com/jobworkerp-rs/web-fetch-runner/releases/download/v0.2.0/rss_feed_checker-aarch64-darwin.dylib.xz",
+              "compression": "xz",
+              "sha256": "a9476a0b4b191cf5492168b3be794dd835577657b192e02c47ee45f7cf08c9fb",
+              "size": 2536476,
+              "file_name": "librss_feed_checker.dylib",
+              "uncompressed_sha256": "61df545237f48a9e3d0a53a46380c035dccb72f62d6eafc755a844dce3613028",
+              "uncompressed_size": 9689024
+            }
+          ]
+        },
         {
           "version": "0.1.1",
           "abi": {
